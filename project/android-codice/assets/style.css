@@ -1845,3 +1845,45 @@ html body #play-body.settings598 .software-updates-group606 .software-updates606
   background: transparent !important;
 }
 #play-dialog .software-updates606 > legend[hidden] { display: none !important; }
+
+/* The wallet uses different input metrics in the Android WebView. */
+html[data-android-codex607] body #currency-bar .currency-item input {
+  padding-top: 7px !important;
+  padding-bottom: 1px !important;
+}
+body #view .spell-summary-grid429 > .spell-stat-prepared607 {
+  background: radial-gradient(ellipse at 50% 0,#d6ad7550,transparent 65%),
+    linear-gradient(145deg,#5c414e,#24243a) !important;
+}
+body #view .spell-summary-grid429 > .spell-stat-prepared607.preparation-over454 {
+  background: radial-gradient(ellipse at 50% 0,#dc9e7150,transparent 65%),
+    linear-gradient(145deg,#733545,#302439) !important;
+}
+.portent-resource607 {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #a7834f92;
+  border-radius: 10px;
+  background: linear-gradient(140deg,#cfad6c38,#b9925733);
+}
+.portent-resource607 h4 { margin: 0; color: #682d45; }
+.portent-results607 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.portent-results607 button.portent-die607 {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #fff3cb !important;
+}
+.portent-die607 svg { grid-area: 1 / 1; width: 43px; height: 46px; fill: #523d66; stroke: #bd9857; stroke-width: 1.25; }
+.portent-die607 b { grid-area: 1 / 1; z-index: 1; font: 700 16px/1 Georgia,serif; text-shadow: 0 1px 3px #140f20; }
+.portent-die607:disabled { opacity: .45; }

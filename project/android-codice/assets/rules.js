@@ -224,13 +224,6 @@ function initializeArtificer604(){
     } else if (c()?.play) delete c().play.artificerTool604;
     return result;
   };
-  const previousProficiency = proficiencySummary;
-  proficiencySummary = function () {
-    const result = previousProficiency.apply(this, arguments);
-    const tool = c()?.play?.artificerTool604;
-    if (!tool || c()?.classes?.[0]?.name !== cls) return result;
-    return result + '<p>'+esc(text554('Ferramenta de artesão', 'Artisan’s tools'))+' · '+esc(tool)+'</p>';
-  };
   const wizardError = werror;
   werror = function (step) {
     const error = wizardError.apply(this,arguments);
@@ -823,4 +816,147 @@ function initializeCodex606() {
     body.scrollTop = scroll;
     Array.from(body.querySelectorAll('[data-artificer-prep606]')).find(field=>field.dataset.artificerPrep606===e.id)?.focus({preventScroll:true});
   };
+}
+
+function initializeCodex607() {
+  const ordered = orderedFeatures566;
+  orderedFeatures566 = function () {
+    const items = ordered();
+    const background = items.find(item => item.row.type === 'background');
+    const origin = items.find(item => item.row.grant?.originRole554 === 'background') ||
+      items.find(item => item.row.type === 'feat' && item.row.grant?.originRole554 !== 'species' && source57(item.row) === 'Antecedente');
+    if (!background || !origin) return items;
+    const reordered = items.filter(item => item !== origin);
+    reordered.splice(reordered.indexOf(background) + 1, 0, origin);
+    return reordered;
+  };
+
+  const previousText = featureText47;
+  featureText47 = function (feature) {
+    if (feature?.cls === 'Artífice' && feature.text) {
+      const translated = FEATURE_PT435[feature.id];
+      return (SETTINGS48.language === 'en' ? translated?.source : translated?.text) || feature.text;
+    }
+    return previousText(feature);
+  };
+
+  const previousMagic = magic;
+  magic = function () {
+    const box = document.createElement('div');
+    box.innerHTML = previousMagic();
+    const prepared = box.querySelector('.spell-summary-grid429 > .preparation-summary453');
+    if (prepared) {
+      prepared.classList.add('spell-stat510','spell-stat-prepared607','preparation-art519');
+      if (!prepared.querySelector('.spell-stat-art510')) prepared.insertAdjacentHTML('afterbegin',
+        '<svg class="spell-stat-art510" viewBox="0 0 36 40" aria-hidden="true"><path d="M18 8C13 5 8 5 3 8v24c5-3 10-3 15 0 5-3 10-3 15 0V8c-5-3-10-3-15 0Zm0 0v24M7 13c2-1 5-1 7 0m-7 5c2-1 5-1 7 0m8 2 2 2 5-6M7 23c2-1 5-1 7 0"/><path d="M24 2v7m-3.5-3.5h7"/></svg>');
+    }
+    const entries = new Map(spellEntries().map(spell => [spell.key, spell]));
+    for (const row of box.querySelectorAll('[data-spell-key431]')) {
+      const spell = entries.get(row.dataset.spellKey431);
+      if (!spell?.level || !spell.canPrepare451 || spell.always) continue;
+      row.dataset.holdPrepare541 = 'true';
+      row.classList.toggle('prepared541', isPrepared451(spell));
+      const button = row.querySelector('.spell-name429');
+      button?.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+      button?.setAttribute('aria-description', text554(
+        'Segure para alternar a preparação. No teclado, use Shift+Enter.',
+        'Hold to toggle preparation. On the keyboard, use Shift+Enter.'
+      ));
+    }
+    return box.innerHTML;
+  };
+
+  const decorateLists = decorateLists589;
+  decorateLists589 = function () {
+    const result = decorateLists.apply(this, arguments);
+    const rows = document.querySelectorAll('#view [data-spell-key431]');
+    if (!c() || !rows.length) return result;
+    const eligible = new Set(spellEntries().filter(spell => spell.level && spell.canPrepare451 && !spell.always)
+      .map(spell => spell.key));
+    // On eligible spells, reserve the existing long-press gesture for preparation instead of dragging.
+    for (const row of rows) {
+      if (!eligible.has(row.dataset.spellKey431)) continue;
+      delete row.dataset.listDrag589;
+      row.dataset.holdPrepare541 = 'true';
+    }
+    return result;
+  };
+
+  const previousPrepare = prepareSpell451;
+  prepareSpell451 = function (key, checked) {
+    const x = c();
+    const before = Boolean(x?.play?.spellPrepared?.[key]);
+    const result = previousPrepare.apply(this, arguments);
+    const after = Boolean(x?.play?.spellPrepared?.[key]);
+    if (!x?.creator554 || before === after) return result;
+    const spell = spellEntries(x).find(item => item.key === key);
+    const row = x.classes.find(item => item.name === spell?.class451);
+    if (!row || !spell?.canPrepare451 || !spell.level || spell.always) return result;
+    const pool = x.creator554.spells[row.name] ||= {};
+    const minimum = Array.from({length:row.level}, (_,i) => i+1)
+      .find(level => classMax451({...row,level}) >= spell.level);
+    pool[spell.id] = {...pool[spell.id],at:pool[spell.id]?.at || minimum || row.level,prepared:after,removed:false};
+    save();
+    return result;
+  };
+
+  const portentInfo = x => {
+    const wizard = x?.classes?.find(row => row.name === 'Mago');
+    if (!wizard || wizard.level < 3) return null;
+    const selected = x.bookChoices?.subclasses?.Mago;
+    const diviner = selected ? String(selected) === '584'
+      : /\b(diviner|divination|adivinhação|adivinhador)\b/iu.test(x.subclass || '');
+    if (!diviner) return null;
+    return {count: wizard.level >= 14 ? 3 : 2};
+  };
+  const resources = resourceRows;
+  resourceRows = function () {
+    return resources.apply(this, arguments).filter(row => row.feature538?.name !== 'Portent');
+  };
+  const essentials = essentialsView;
+  essentialsView = function () {
+    const html = essentials.apply(this, arguments);
+    const info = portentInfo(c());
+    if (!info) return html;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    const grid = box.querySelector('.essential-resources') || box.querySelector('.essentials-card');
+    if (!grid) return html;
+    const state = playState().portent607;
+    const dice = (state?.dice || []).slice(0,info.count);
+    const spent = state?.spent || [];
+    const title = text554(info.count===3?'Prodígio Maior':'Prodígio',info.count===3?'Greater Portent':'Portent');
+    const art = '<svg viewBox="0 0 36 39" aria-hidden="true"><path d="M18 2 33 10v18l-15 9L3 28V10Zm0 0L8 26h20L18 2Zm0 35L8 26 3 10m15 27 10-11 5-16M3 10l15 3 15-3"/></svg>';
+    const controls = dice.length ? dice.map((value,index) => {
+      const used = spent.includes(index);
+      return '<button class="portent-die607" type="button" onclick="usePortent607('+index+')" '+
+        'aria-label="'+esc(text554(used?'Resultado usado ':'Usar resultado ',used?'Result used ':'Use result ')+value)+'" '+
+        (used?'disabled':'')+'>'+art+'<b>'+value+'</b></button>';
+    }).join('') : '<button type="button" class="portent-roll607" onclick="rollPortent607()">'+
+      text554('Rolar ','Roll ')+info.count+'d20</button>';
+    grid.insertAdjacentHTML('beforeend','<section class="portent-resource607"><h4>'+title+'</h4><div class="portent-results607">'+controls+'</div></section>');
+    return box.innerHTML;
+  };
+  window.rollPortent607 = function () {
+    const info = portentInfo(c());
+    if (!info || playState().portent607?.dice?.length) return;
+    playState().portent607 = {dice:Array.from({length:info.count},()=>playRollDie(20)),spent:[]};
+    save();
+    render();
+  };
+  window.usePortent607 = function (index) {
+    const info = portentInfo(c());
+    const state = info && playState().portent607;
+    if (!state?.dice?.[index] || !Number.isInteger(index) || index<0 || index>=info.count || state.spent.includes(index)) return;
+    state.spent.push(index);
+    save();
+    render();
+  };
+  const longRest = rest;
+  rest = function () {
+    if (c()?.play?.portent607) delete c().play.portent607;
+    return longRest.apply(this,arguments);
+  };
+
+  if (c()) render();
 }

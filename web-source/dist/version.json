@@ -1,5 +1,5 @@
 {
-  "version": "6.06",
+  "version": "6.07",
   "apk_base": "6.00",
-  "note": "Artificer preparation, opt-in haptics, and dialog polish"
+  "note": "Character feature order, long-press spell preparation, and persistent Portent dice"
 }
