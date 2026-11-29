@@ -4,7 +4,7 @@
 - Release atual 6.02 / código 221; release-request.json confirma. Próximo código deve ser >=222, após conferir releases.
 - Último APK completo disponível: 6.00 / 219. 6.01 e 6.02 são pacotes de assets assinados, não APKs novos.
 - Workflow .github/workflows/codex-release.yml dispara por alteração de release-request.json em main; publica release, manifesto assinado e GitHub Pages a partir de web-source/dist. Cinco últimas execuções concluídas com sucesso; build e deploy da 6.02 confirmados no run 46299468843.
-- O workflow só gera APK completo na condição explícita 6.00/219. Mudanças Java exigem adaptar e validar o builder/workflow. Não alterar essa condição nem disparar release sem necessidade.
+- A partir da 6.09, o workflow publica o APK completo assinado como Codex.apk em cada release junto com o pacote do atualizador interno. Nos avisos de publicação, forneça o link direto do APK para Android. O link permanente é https://github.com/pedrocavalcante7/Codex/releases/latest/download/Codex.apk.
 - Fontes Android: project/android-codice/assets; web: web-source/dist. Atualizar ambas quando pertinente. Preservar assinatura e whitelist. Secrets já funcionaram no pipeline; não tentar extrair seus valores.
 - 6.01 adicionou Elfo do Mar; 6.02 ajustou proficiência em Percepção no recalc e wizard em ambas as plataformas. Validação funcional ainda não executada nesta auditoria.
 - web-source/dist/version.json ainda informa 5.95-web.1: metadado desatualizado, não fonte confiável da versão atual. Defaults manuais do workflow também antigos (5.97/215).

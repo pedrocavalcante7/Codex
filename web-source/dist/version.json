@@ -1,5 +1,5 @@
 {
-  "version": "6.08",
-  "apk_base": "6.00",
-  "note": "Fix startup with existing Artificer sheets"
+  "version": "6.09",
+  "apk_base": "6.09",
+  "note": "Direct signed APK for Android releases"
 }
