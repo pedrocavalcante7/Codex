@@ -958,3 +958,146 @@ function initializeCodex607() {
 
   if (c()) render();
 }
+
+function initializeCodex610() {
+  let levelBatch = null;
+  const dialog = document.getElementById('play-dialog');
+  const title = task => text554(classLabel548(task.cls)+' Nível '+task.level, 'Level '+task.level+' '+classLabel548(task.cls));
+  const candidates = batchCandidates564;
+  const remaining = batchRemaining564;
+  const commit = commitSpellBatch564;
+  const cancel = cancelSpellBatch564;
+  const next = nextSpellChoice451;
+  const replace = beginSpellReplacement451;
+  const openBatch = openSpellBatch564;
+
+  function activeBatch() {
+    return levelBatch && levelBatch.character===c()?.id && spellBatch564?.cls===levelBatch.cls &&
+      spellBatch564.character===levelBatch.character && spellState451().levelSpellTasks451?.[0]===levelBatch.tasks[0]
+      ? levelBatch : null;
+  }
+  batchCandidates564 = function (cls) {
+    const draft=activeBatch();
+    if (!draft || draft.cls!==cls) return candidates(cls);
+    return [...new Map(draft.tasks.flatMap(task=>spellChoiceOptions451(task).map(e=>[e.id,e]))).values()].sort(spellCompare558);
+  };
+  batchRemaining564 = function (cantrip) {
+    const draft=activeBatch();
+    if (!draft) return remaining(cantrip);
+    return draft.tasks.filter(task=>Boolean(task.cantrip)===cantrip).reduce((sum,task)=>sum+task.remaining,0);
+  };
+  cancelSpellBatch564 = function () {
+    levelBatch=null;
+    return cancel();
+  };
+  commitSpellBatch564 = function () {
+    const draft=activeBatch();
+    if (!draft) return commit();
+    const chosen=[...spellBatch564.selected], available=new Map(batchCandidates564(draft.cls).map(e=>[e.id,e]));
+    if (!chosen.length || chosen.some(id=>!available.has(id))) return;
+    const allocations=draft.tasks.map(task=>({task,eligible:new Set(spellChoiceOptions451(task).map(e=>e.id)),ids:[]}));
+    for (const id of chosen) {
+      const slot=allocations.find(entry=>entry.ids.length<entry.task.remaining && entry.eligible.has(id));
+      if (!slot) return;
+      slot.ids.push(id);
+    }
+    for (const {task,ids} of allocations) {
+      for (const id of ids) {
+        if (task.arcanum) (spellState451().arcanum451[task.cls]??={})[id]=true;
+        else learnSpell451(task.cls,id,Boolean(task.school));
+      }
+      task.remaining-=ids.length;
+    }
+    const state=spellState451();
+    state.levelSpellTasks451=state.levelSpellTasks451.filter(task=>!draft.tasks.includes(task)||task.remaining>0);
+    levelBatch=null;
+    spellBatch564=null;
+    save();
+    render();
+    nextSpellChoice451();
+  };
+  nextSpellChoice451 = function () {
+    const queue=spellState451().levelSpellTasks451 || [];
+    const task=queue[0];
+    if (!task) {
+      levelBatch=null;
+      spellBatch564=null;
+      return next();
+    }
+    if (task.type!=='learn' || !spellChoiceOptions451(task).length) {
+      levelBatch=null;
+      const result=next();
+      if (spellState451().levelSpellTasks451?.[0]!==task) return result;
+      document.getElementById('play-title').textContent=title(task);
+      const intro=document.querySelector('#play-body > .feature-dialog-ribbon + p');
+      if (intro && task.type==='replace' && spellChoiceOptions451(task).length) intro.textContent=task.cantrip
+        ? text554('Escolha um novo truque.','Choose a new cantrip.') : text554('Escolha uma nova magia.','Choose a new spell.');
+      return result;
+    }
+    const tasks=[task];
+    if (!task.school && !task.arcanum) {
+      for (const other of queue.slice(1)) {
+        if (other.type!=='learn' || other.cls!==task.cls || other.level!==task.level || other.school || other.arcanum ||
+            tasks.some(entry=>Boolean(entry.cantrip)===Boolean(other.cantrip))) break;
+        tasks.push(other);
+      }
+    }
+    levelBatch={cls:task.cls,character:c().id,tasks};
+    openBatch(task.cls);
+    dialog.dataset.spellChoice451='true';
+    dialog.dataset.spellCharacter451=c().id;
+    document.getElementById('play-title').textContent=title(task);
+    const intro=dialog.querySelector('.spell-batch564 > p');
+    if (intro) intro.textContent=task.arcanum
+      ? text554('Escolha a magia do seu Arcano Místico.','Choose your Mystic Arcanum spell.')
+      : task.school ? text554('Selecione as magias da escola indicada.','Select spells from the indicated school.')
+      : text554('Selecione as magias e os truques que deseja aprender.','Select the spells and cantrips you want to learn.');
+  };
+  beginSpellReplacement451 = function () {
+    const task=spellState451().levelSpellTasks451?.[0];
+    const result=replace();
+    if (task && document.getElementById('replace-old451')) document.getElementById('play-title').textContent=title(task);
+    return result;
+  };
+  dialog.addEventListener('close',()=>{
+    if (dialog.open || !levelBatch) return;
+    levelBatch=null;
+    spellBatch564=null;
+  });
+
+  const spellSettings=openSpellSettings445;
+  openSpellSettings445=function () {
+    const result=spellSettings.apply(this,arguments);
+    document.getElementById('spell-separate548')?.closest('label')?.remove();
+    return result;
+  };
+  const spellsView=magic;
+  magic=function () {
+    if (c()?.classes?.length<2) return spellsView();
+    const state=playState(), separate=state.separate548;
+    state.separate548=false;
+    try { return spellsView(); }
+    finally { if (separate===undefined) delete state.separate548; else state.separate548=separate; }
+  };
+  const paint=paintSort590;
+  paintSort590=function () {
+    const result=paint();
+    if (!c()?.classes || c().classes.length<2) return result;
+    const entries=new Map(spellEntries(c()).map(spell=>[spell.key,spell]));
+    const order=new Map(c().classes.map((row,index)=>[row.name,index]));
+    const owner=row=>entries.get(row.dataset.spellKey431)?.class451 || 'Origens';
+    for (const body of document.querySelectorAll('#view .class-table451 tbody,#view .spell-table431 tbody')) {
+      const rows=[...body.querySelectorAll(':scope > [data-spell-key431]')];
+      rows.sort((a,b)=>(order.get(owner(a))??order.size)-(order.get(owner(b))??order.size));
+      let previous;
+      for (const row of rows) {
+        const current=owner(row);
+        row.toggleAttribute('data-spell-class-line610',!row.hidden && previous!==undefined && previous!==current);
+        if (!row.hidden) previous=current;
+        body.append(row);
+      }
+    }
+    return result;
+  };
+  if (c()) paintSort590();
+}

@@ -1,5 +1,5 @@
 {
-  "version": "6.09",
-  "apk_base": "6.09",
-  "note": "Direct signed APK for Android releases"
+  "version": "6.10",
+  "apk_base": "6.10",
+  "note": "Batch spell choices on level-up and inline multiclass grouping"
 }
