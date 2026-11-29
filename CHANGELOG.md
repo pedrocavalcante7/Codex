@@ -7,7 +7,10 @@ Registro inicial de continuidade (29/11/2026). Versões abaixo extraídas da doc
 - 5.92 / code 210: marcadores de proficiência, layout explícito, cores de invocação e traduções.
 - 5.90–5.91: ordenação por nível/origem/preferencial e cores por fonte.
 - 5.89: compactação HP, arraste de listas e exclusão por configurações.
-- 5.98: relatada em conversa como atualização automática corrigida; versão, commit, APK e publicação ainda precisam ser conferidos nos fontes/releases. Não assumir code ou estado de entrega.
+- 5.98: releases 216 e 217 confirmadas; pacotes de assets.
+- 5.99/218 e 6.00/219: releases com APK completo e assets.
+- 6.01/220: Elfo do Mar.
+- 6.02/221: correção de Percepção do Elfo do Mar; release de assets e Pages concluídos.
 - 29/11/2026: organização da documentação para continuidade no ChatGPT normal; nenhuma mudança funcional.
 
 Histórico detalhado: LEIA-PRIMEIRO.md e RESUMO-TECNICO-5.94.md. Em futuras entradas registrar versão, commit, mudanças, QA, publicação e limitações.
