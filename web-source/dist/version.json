@@ -1,5 +1,5 @@
 {
-  "version": "6.05",
+  "version": "6.06",
   "apk_base": "6.00",
-  "note": "Unified character creator design across nine steps"
+  "note": "Artificer preparation, opt-in haptics, and dialog polish"
 }

@@ -659,3 +659,168 @@ function initializeArtificer604(){
     return result;
   };
 }
+
+function initializeCodex606() {
+  const art = 'Artífice';
+  hapticsEnabled562 = () => SETTINGS48.haptics562 === true;
+
+  const settings = openSettings48;
+  openSettings48 = function () {
+    const result = settings.apply(this, arguments);
+    const status = document.getElementById('update-status595');
+    const panel = status?.closest('fieldset');
+    if (panel) {
+      panel.classList.add('software-updates606');
+      const title = text554('Atualizações de software','Software Updates');
+      const group = panel.closest('details');
+      const legend = panel.querySelector('legend');
+      if (group) {
+        group.classList.add('software-updates-group606');
+        group.querySelector(':scope > summary').textContent = title;
+        legend.hidden = true;
+      } else legend.textContent = title;
+      const actions = document.createElement('div');
+      actions.className = 'software-update-actions606';
+      actions.append(panel.querySelector('#check-update595'),panel.querySelector('#rollback-update595'));
+      panel.append(actions);
+    }
+    const version = document.querySelector('.release-version569');
+    if (version) version.textContent = text554('Versão','Version')+' '+window.CODICE_APP_VERSION595;
+    return result;
+  };
+
+  const seaId = 'species-sea-elf';
+  const bookName = libName537;
+  libName537 = e => e?.id === seaId ? text554('Elfo do Mar','Sea Elf') : bookName(e);
+  const translate = phrase550;
+  phrase550 = function (text, en = true) {
+    const source = en
+      ? String(text).replace(/\b(?:Elfo|Elf) do Mar\b/gi,'Sea Elf') : text;
+    return translate(source,en);
+  };
+
+  const key = id => 'class451:'+art+':'+id;
+  const subclassSpells = (character, level) => {
+    const subclass = PROGRESSION47[art].subclasses[character.bookChoices?.subclasses?.[art]];
+    return new Set(Object.entries(subclass?.spells || {}).flatMap(([n,ids]) => Number(n)<=level ? ids : []));
+  };
+  const rebuild = rebuildSpells554;
+  rebuildSpells554 = function () {
+    const x=c();
+    const row=x.classes.find(item=>item.name===art);
+    const pool=x.creator554?.spells?.[art];
+    if (row && pool) {
+      const free=subclassSpells(x,row.level);
+      for (const [id,record] of Object.entries(pool)) {
+        if (free.has(id)) record.prepared=false;
+      }
+    }
+    return rebuild.apply(this,arguments);
+  };
+  const list = row => wentries('Magias').filter(e => e.level>0 && e.level<=classMax451(row) && e.classes?.includes(art));
+  const previousEntries = spellEntries;
+  spellEntries = function (x = c()) {
+    const rows = previousEntries(x);
+    const artificer = x?.classes?.find(row => row.name === art);
+    if (!artificer) return rows;
+    const existing = new Set(rows.filter(e => e.class451===art).map(e => e.id));
+    const always = subclassSpells(x,artificer.level);
+    for (const e of list(artificer)) {
+      if (!existing.has(e.id)) rows.push({...e,key:key(e.id),class451:art,canPrepare451:true,
+        always:always.has(e.id),source:art,attr:3});
+    }
+    return rows;
+  };
+
+  const candidates = batchCandidates564;
+  batchCandidates564 = function (cls) {
+    const spells = candidates(cls);
+    return cls === art ? spells.filter(e => e.level === 0) : spells;
+  };
+  const openBatch = openSpellBatch564;
+  openSpellBatch564 = function (cls) {
+    const result = openBatch(cls);
+    if (cls === art) {
+      document.getElementById('play-title').textContent = text554('Selecionar truques','Select cantrips');
+      const dialog = document.getElementById('play-dialog');
+      const level = dialog.querySelector('#batch-level564');
+      if (level) level.closest('label').hidden = true;
+      const intro = dialog.querySelector('.spell-batch564 > p');
+      if (intro) intro.textContent = text554('Escolha os truques que o Artífice conhece.','Choose the cantrips your Artificer knows.');
+    }
+    return result;
+  };
+  const filterBatch = filterSpellBatch564;
+  filterSpellBatch564 = function () {
+    const result = filterBatch();
+    if (spellBatch564?.cls === art) {
+      const counter = document.getElementById('batch-count564');
+      if (counter) counter.textContent = spellBatch564.selected.size+' / '+batchRemaining564(true)+' '+text554('truques selecionados','cantrips selected');
+    }
+    return result;
+  };
+
+  const editor = spellEditor554;
+  spellEditor554 = function () {
+    const row = c().classes.find(item => item.name===art);
+    if (!row) return editor();
+    const box = document.createElement('div');
+    box.innerHTML = editor();
+    const article = Array.from(box.querySelectorAll('.creator-class554')).find(card =>
+      card.querySelector('.batch-open564')?.getAttribute('onclick')?.includes(JSON.stringify(art)));
+    if (!article) return box.innerHTML;
+
+    const rows = spellEntries().filter(e=>e.class451===art);
+    const prepared = rows.filter(e=>e.level>0 && !e.always && isPrepared451(e)).length;
+    const limit = preparationLimit453(row);
+    const learned = playState().learnedSpells451[art] || [];
+    const cantrips = rows.filter(e=>!e.level && (e.always || learned.includes(e.id)));
+    const cantripCount = cantrips.filter(e=>!e.always).length;
+    const cantripLimit = cantripCount451(art,row.level);
+    const label = e => esc(spellName558(e));
+    const alwaysLabel = text554('Sempre preparada','Always prepared');
+    const cantripSelection = cantrips.map(e=>'<li><span>'+label(e)+'</span>'+
+      (e.always ? '<small>'+text554('Concedido pela classe','Granted by class')+'</small>' :
+        '<button type="button" onclick="'+esc('setSpell554('+JSON.stringify(art)+','+JSON.stringify(e.id)+',"remove")')+'">'+text554('Remover','Remove')+'</button>')+'</li>').join('');
+    const groups = [];
+    for (let level=1; level<=classMax451(row); level++) {
+      const spells=rows.filter(e=>e.level===level).sort(spellCompare558);
+      if (!spells.length) continue;
+      groups.push('<fieldset class="artificer-spell-level606"><legend>'+text554('Círculo ','Level ')+level+'</legend>'+
+        spells.map(e=>{
+          const checked = isPrepared451(e);
+          const disabled = e.always || (!checked && prepared>=limit);
+          return '<label class="artificer-prep-choice606"><input type="checkbox" data-artificer-prep606="'+esc(e.id)+'" '+
+            (checked?'checked ':'')+(disabled?'disabled ':'')+'onchange="setArtificerPrepared606(this)"><span>'+label(e)+
+            (e.always?' <small>'+alwaysLabel+'</small>':'')+'</span></label>';
+        }).join('')+'</fieldset>');
+    }
+    article.innerHTML = '<h4>'+esc(classLabel548(art))+' '+row.level+'</h4>'+
+      '<p>'+text554('Truques escolhidos','Chosen cantrips')+' '+cantripCount+' / '+cantripLimit+'</p>'+
+      (cantripCount<cantripLimit ? '<button class="batch-open564" type="button" onclick="openSpellBatch564(\'Artífice\')">'+text554('Selecionar truques','Select cantrips')+'</button>':'')+
+      '<ul class="creator-spell-list554">'+cantripSelection+'</ul>'+
+      '<h4>'+text554('Magias preparadas','Prepared spells')+' · '+prepared+' / '+limit+'</h4>'+
+      '<p>'+text554('As magias dos círculos disponíveis já estão na ficha. Marque quais deseja preparar.','Spells of the available levels are already on your sheet. Select which ones to prepare.')+'</p>'+
+      groups.join('');
+    return box.innerHTML;
+  };
+
+  window.setArtificerPrepared606 = function (input) {
+    const row = c()?.classes?.find(r => r.name===art);
+    const e = row && spellEntries().find(v => v.class451===art && v.id===input.dataset.artificerPrep606);
+    if (!e?.level || e.always) return;
+    if (input.checked && !isPrepared451(e) && preparedClassCount519(art)>=preparationLimit453(row)) {
+      input.checked=false;
+      return;
+    }
+    const pool = ensureCreator554().spells[art] ||= {};
+    const minimum = Array.from({length:row.level},(_,i)=>i+1).find(level => classMax451({...row,level})>=e.level);
+    if (!minimum) return;
+    pool[e.id] = {...pool[e.id],at:minimum,removed:false,prepared:input.checked};
+    const scroll = document.getElementById('wizard-body').scrollTop;
+    changedCreator554();
+    const body = document.getElementById('wizard-body');
+    body.scrollTop = scroll;
+    Array.from(body.querySelectorAll('[data-artificer-prep606]')).find(field=>field.dataset.artificerPrep606===e.id)?.focus({preventScroll:true});
+  };
+}

@@ -1734,3 +1734,114 @@ html body #creation-wizard #wizard-body tr:last-child > :is(td, th) { border-bot
   html body #creation-wizard #wizard-body .wizard-step-label553 { font-size: 10px !important; }
   #creation-wizard #wizard-body .point-buy-row small { font-size: 11px; }
 }
+
+/* Keep batch actions outside the scrolling results and match the parchment. */
+html body #play-dialog:has(.batch-footer564)[open] {
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+html body #play-dialog:has(.batch-footer564) #play-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden !important;
+}
+html body #play-dialog .spell-batch564 {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+html body #play-dialog :is(#batch-options564, #batch-options573) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #966c46 #d5b780;
+  padding-inline-end: 4px;
+}
+html body #play-dialog .batch-footer564 {
+  position: static !important;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 10px 0 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#play-dialog .spell-batch564 > label[hidden] { display: none !important; }
+
+html body #play-dialog .software-updates606 {
+  box-sizing: border-box;
+  width: 100%;
+  min-inline-size: 0;
+  margin: 12px 0 0 !important;
+  padding: 12px 14px 14px !important;
+  border: 1px solid #a7834f91 !important;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ead4a8, #e3c791) !important;
+  box-shadow: none !important;
+}
+html body #play-dialog .software-updates606 > legend {
+  max-width: 100%;
+  margin-inline-start: 0;
+  padding: 0 6px;
+  color: #682d45;
+  border: 0;
+  background: transparent;
+}
+#play-dialog .software-updates606 > p:empty { display: none; }
+#play-dialog .software-update-actions606 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+}
+#play-dialog .software-update-actions606 > button { margin: 0 !important; min-height: 44px; }
+
+#creation-wizard #wizard-body .artificer-spell-level606 {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--creator-line);
+  border-radius: 8px;
+}
+#creation-wizard #wizard-body .artificer-spell-level606 > legend {
+  padding: 0 4px;
+  color: var(--creator-heading);
+  font-weight: 700;
+}
+#creation-wizard #wizard-body label.artificer-prep-choice606 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 4px;
+  margin: 0;
+  border-bottom: 1px solid var(--creator-line);
+}
+#creation-wizard #wizard-body label.artificer-prep-choice606:last-child { border-bottom: 0; }
+#creation-wizard .artificer-prep-choice606 > input { flex: 0 0 auto; accent-color: #783c50; }
+#creation-wizard .artificer-prep-choice606 > span { overflow-wrap: anywhere; }
+#creation-wizard .artificer-prep-choice606 small { color: #6d3e3e; font-weight: 400; }
+
+html body #play-body.settings598 details.software-updates-group606 {
+  min-width: 0;
+  border: 1px solid #a7834f91;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ead4a8, #e3c791);
+}
+html body #play-body.settings598 .software-updates-group606 .settings-content598 {
+  padding: 0 12px 12px;
+}
+html body #play-body.settings598 .software-updates-group606 .software-updates606 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+#play-dialog .software-updates606 > legend[hidden] { display: none !important; }
