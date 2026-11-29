@@ -21,3 +21,641 @@ const oldRest=rest;rest=function(){c().hitDiceUsed={};c().pactUsed=0;oldRest();}
 const baseRender=render;render=function(){if(c()){recalc(c());save();}baseRender();};
 for(let x of db.chars){initRules(x,false);if(!x.hpCounterV12){x.calc.hp=true;x.applyCalculatedHP=true;x.hpCounterV12=true;}}
 render();
+
+// Artificer class and rules from Eberron: Forge of the Artificer.
+function initializeArtificer604(){
+  const cls = 'Artífice';
+  const source = 'Eberron: Forge of the Artificer';
+  const prepared = [0,2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15];
+  const plans = [[],[],[
+    'Alchemy Jug','Bag of Holding','Cap of Water Breathing','Common magic item (except potions, scrolls and cursed items)','Goggles of Night','Manifold Tool','Repeating Shot','Returning Weapon','Rope of Climbing','Sending Stones','Shield, +1','Wand of Magic Detection','Wand of Secrets','Wand of the War Mage, +1','Weapon, +1','Wraps of Unarmed Power, +1'
+  ],[],[],[],[
+    'Armor, +1','Boots of Elvenkind','Boots of the Winding Path','Cloak of Elvenkind','Cloak of the Manta Ray','Dazzling Weapon','Eyes of Charming','Eyes of Minute Seeing','Gloves of Thievery','Helm of Awareness','Lantern of Revealing','Mind Sharpener','Necklace of Adaptation','Pipes of Haunting','Repulsion Shield','Ring of Swimming','Ring of Water Walking','Sentinel Shield','Spell-Refueling Ring','Wand of Magic Missiles','Wand of Web','Weapon of Warning'
+  ],[],[],[],[
+    'Armor of Resistance','Dagger of Venom','Elven Chain','Ring of Feather Falling','Ring of Jumping','Ring of Mind Shielding','Shield, +2','Uncommon Wondrous Item (except cursed items)','Wand of the War Mage, +2','Weapon, +2','Wraps of Unarmed Power, +2'
+  ],[],[],[],[
+    'Armor, +2','Arrow-Catching Shield','Flame Tongue','Rare Wondrous Item (except cursed items)','Ring of Free Action','Ring of Protection','Ring of the Ram'
+  ]];
+  const appendix = {
+    'Boots of the Winding Path':['Uncommon',true,'As a bonus action, teleport up to 15 feet to a visible unoccupied space you occupied earlier in this turn.'],
+    'Dazzling Weapon':['Rare',true,'A simple or martial weapon with +1 to attack and damage. Toggle light as a bonus action (30 feet bright plus 30 feet dim). Four charges. After being hit, react and spend one charge: attacker makes a DC 15 Constitution save or is blinded through its next turn. Regain 1d4 charges at dawn.'],
+    'Helm of Awareness':['Uncommon',false,'While wearing the helm, make initiative rolls with advantage.'],
+    'Manifold Tool':['Common',true,'As a Magic action, change this item into any type of artisan’s tools. You are proficient with it regardless of form.'],
+    'Mind Sharpener':['Uncommon',true,'Four charges. When you fail a Constitution save to maintain concentration, react and spend a charge to succeed instead. Recover 1d4 charges at dawn.'],
+    'Repeating Shot':['Uncommon',true,'An ammunition weapon with +1 to ranged attack and damage. Ignore Loading. If unloaded, it creates ammunition for the attack that vanishes after the roll resolves.'],
+    'Repulsion Shield':['Uncommon',true,'The shield grants an extra +1 AC and has four charges. After a Large or smaller creature within 5 feet hits you in melee, react and spend one charge to push it straight away up to 15 feet. Recover 1d4 charges at dawn.'],
+    'Returning Weapon':['Uncommon',false,'A simple or martial weapon with Thrown. Gain +1 to attack and damage; it returns to your hand immediately after a ranged attack roll.'],
+    'Spell-Refueling Ring':['Uncommon',true,'Attunement by a spellcaster. As a bonus action recover one expended slot of level 3 or lower. The ring recharges at dawn.'],
+  };
+  const spellLists = [
+    'Acid Splash|Dancing Lights|Elementalism|Fire Bolt|Guidance|Light|Mage Hand|Message|Poison Spray|Prestidigitation|Ray of Frost|Resistance|Shocking Grasp|Spare the Dying|Thorn Whip|Thunderclap|True Strike',
+    'Alarm|Cure Wounds|Detect Magic|Disguise Self|Expeditious Retreat|Faerie Fire|False Life|Feather Fall|Grease|Identify|Jump|Longstrider|Purify Food and Drink|Sanctuary',
+    'Aid|Alter Self|Arcane Lock|Arcane Vigor|Blur|Continual Flame|Darkvision|Dragon\'s Breath|Enhance Ability|Enlarge/Reduce|Heat Metal|Homunculus Servant|Invisibility|Lesser Restoration|Levitate|Magic Mouth|Magic Weapon|Protection from Poison|Rope Trick|See Invisibility|Spider Climb|Web',
+    'Blink|Create Food and Water|Dispel Magic|Elemental Weapon|Fly|Glyph of Warding|Haste|Protection from Energy|Revivify|Water Breathing|Water Walk',
+    'Arcane Eye|Fabricate|Freedom of Movement|Leomund\'s Secret Chest|Mordenkainen\'s Faithful Hound|Mordenkainen\'s Private Sanctum|Otiluke\'s Resilient Sphere|Stone Shape|Stoneskin|Summon Construct',
+    'Animate Objects|Bigby\'s Hand|Circle of Power|Creation|Greater Restoration|Wall of Stone',
+  ];
+  const rarityOf = plan => appendix[plan]?.[0] ||
+    (/^Common magic item/.test(plan)?'Common':/^Rare Wondrous/.test(plan)?'Rare':
+      ['Armor, +1','Armor, +2','Armor of Resistance','Dagger of Venom','Elven Chain','Ring of Free Action','Ring of Protection','Ring of the Ram','Shield, +2','Arrow-Catching Shield','Flame Tongue','Wand of the War Mage, +2','Weapon, +2','Wraps of Unarmed Power, +2'].includes(plan)?'Rare':'Uncommon');
+  const attunement = new Set([
+    'Wand of the War Mage, +1','Wand of the War Mage, +2','Boots of the Winding Path','Cloak of Elvenkind','Cloak of the Manta Ray',
+    'Eyes of Charming','Necklace of Adaptation','Wand of Web','Weapon of Warning','Armor of Resistance','Ring of Feather Falling',
+    'Ring of Jumping','Ring of Mind Shielding','Arrow-Catching Shield','Flame Tongue','Ring of Free Action','Ring of Protection','Ring of the Ram',
+  ]);
+  const needsAttunement = plan => appendix[plan]?.[1] ?? (attunement.has(plan) || /magic item|Wondrous Item/.test(plan));
+  const normalize = name => normBook(name).replace(/[^a-z0-9]/g, '');
+  const findSpell = name => wentries('Magias').find(e => normalize(e.name) === normalize(name));
+  if (!findSpell('Homunculus Servant')) {
+    BOOK.entries.push({
+      id:'spell-homunculus-servant-eberron', kind:'Magias', name:'Homunculus Servant', level:2,
+      school:'Conjuration', classes:[], page:0,
+      text:'Casting Time: 1 hour or Ritual\nRange: 10 feet\nComponents: V, S, M (gem worth at least 100 GP)\nDuration: Instantaneous\n Summon one Tiny Construct, replacing your previous servant from this spell. AC 13; HP 5 + 5 × slot level; Speed 20 ft., Fly 30 ft.; darkvision 60 ft.; telepathy with you out to 1 mile. Shares your initiative and acts directly after you. It follows commands without an action from you, otherwise it Dodges and avoids danger. Add the slot level to its checks and saves. Evasion applies unless it is incapacitated. Force Strike: your spell attack modifier, melee 5 ft. or ranged 30 ft., 1d6 + slot level Force damage. Its reaction can deliver your touch spell when within 120 ft. of you.',
+    });
+  }
+  for (const [level, names] of spellLists.entries()) {
+    for (const name of names.split('|')) {
+      const spell = findSpell(name);
+      if (spell?.level === level && !spell.classes.includes(cls)) spell.classes.push(cls);
+    }
+  }
+
+  const base = [
+    [1,'Spellcasting','Conjuração','Intelligence determines spell attacks and saving throws. Hold thieves’ tools, tinker’s tools or proficient artisan’s tools as the focus. Change the prepared list on a long rest and replace one cantrip.'],
+    [1,'Tinker’s Magic','Magia de Funileiro','Mending is granted. With tinker’s tools, use a Magic action to create gear in a free space within 5 feet. The gear vanishes at your next long rest. Uses per long rest: your Intelligence modifier, minimum one.'],
+    [2,'Replicate Magic Item','Replicar Item Mágico','Choose distinct plans from the unlocked tiers. On a long rest with tinker’s tools, produce items from distinct known plans, with immediate attunement available. Oldest items vanish when the limit is exceeded. Changing a plan destroys its item. Your created weapons and wands can be spellcasting focuses. When you die, the items vanish after 1d4 days.'],
+    [3,'Artificer Subclass','Subclasse de Artífice','Choose Alchemist, Armorer, Artillerist, Battle Smith or Cartographer. Subclass features unlock at levels 3, 5, 9 and 15.'],
+    [4,'Ability Score Improvement','Aumento no Valor de Atributo','Choose Ability Score Improvement or another eligible feat.'],
+    [6,'Magic Item Tinker','Ajuste de Itens Mágicos','Within 5 feet of a replicated item, use a bonus action to spend a spell slot and restore that many charges, or drain the item to gain a level 1 slot (Common) or level 2 slot (Uncommon or Rare). A Magic action can transmute a replicated item into another known plan. Drain and transmute each recharge on a long rest. A slot gained from draining expires on a long rest.'],
+    [7,'Flash of Genius','Lampejo de Genialidade','React after you or a visible creature within 30 feet fails a check or save. Add Intelligence modifier (minimum +1). Uses equal the Intelligence modifier, minimum one, per long rest.'],
+    [8,'Ability Score Improvement','Aumento no Valor de Atributo','Choose Ability Score Improvement or another eligible feat.'],
+    [10,'Magic Item Adept','Adepto de Itens Mágicos','You can attune to four magic items at the same time.'],
+    [11,'Spell-Storing Item','Item Armazenador de Magia','After a long rest, store an eligible level 1–3 Artificer spell in a weapon or spellcasting focus. It must have an action casting time and use no consumed component. A holder casts it as a Magic action using your spellcasting modifier and their concentration. The item refreshes for use at the start of that creature’s next turn and holds twice your Intelligence modifier in uses, minimum two. Storing a new spell ends the old effect.'],
+    [12,'Ability Score Improvement','Aumento no Valor de Atributo','Choose Ability Score Improvement or another eligible feat.'],
+    [14,'Advanced Artifice','Artifício Avançado','You can attune to five magic items and recover one use of Flash of Genius after a short rest.'],
+    [16,'Ability Score Improvement','Aumento no Valor de Atributo','Choose Ability Score Improvement or another eligible feat.'],
+    [18,'Magic Item Master','Mestre de Itens Mágicos','You can attune to six magic items at the same time.'],
+    [19,'Epic Boon','Dádiva Épica','Choose an Epic Boon or another eligible feat.'],
+    [20,'Soul of Artifice','Alma de Artifício','When reduced to 0 HP without instant death, destroy any number of your Uncommon or Rare replicated items to set your HP to 20 per item. With at least one attuned item, a short rest restores all Flash of Genius uses.'],
+  ];
+
+  const extraAttack = [5,'Extra Attack','Ataque Extra','Make two attacks when taking the Attack action on your turn.'];
+  const subclasses = [
+    ['alchemist','Alchemist','Alquimista',[
+      'Healing Word|Ray of Sickness','Flaming Sphere|Melf’s Acid Arrow','Gaseous Form|Mass Healing Word','Death Ward|Vitriolic Sphere','Cloudkill|Raise Dead',
+    ],[
+      [3,'Tools of the Trade','Ferramentas do Ofício','Gain proficiency with alchemist’s supplies and the herbalism kit. Replace duplicate proficiencies with choices of artisan’s tools. Potion crafting takes half as long.'],
+      [3,'Experimental Elixir','Elixir Experimental','After a long rest, roll a d6 for each of two elixirs (three at level 5, four at 9, five at 15). With supplies in hand, use a Magic action and a spell slot for a chosen effect. Elixirs expire after a long rest. A creature drinks or administers one as a bonus action. 1: heal 2d8 + INT (3d8 at 9, 4d8 at 15). 2: walking speed +10 ft. for 1 hour (+15 at 9, +20 at 15). 3: AC +1 for 10 minutes (1 hour at 9, 8 hours at 15). 4: +1d4 to attacks and saves for 1 minute (10 minutes at 9, 1 hour at 15). 5: Fly Speed 10 ft. for 10 minutes (20 ft. at 9, 30 ft. at 15). 6: choose one of those effects.'],
+      [5,'Alchemical Savant','Especialista Alquímico','When casting through alchemist’s supplies, add Intelligence modifier (minimum +1) to one healing roll or one Acid, Fire or Poison damage roll.'],
+      [9,'Restorative Reagents','Reagentes Restauradores','Use alchemist’s supplies to cast Lesser Restoration unprepared and without a slot. Uses per long rest equal Intelligence modifier, minimum one.'],
+      [15,'Chemical Mastery','Maestria Química','Once on your turn, add 2d8 Force damage to a target of an Artificer spell that deals Acid, Fire or Poison damage. Resist Acid and Poison damage and ignore the Poisoned condition. Cast Tasha’s Bubbling Cauldron with supplies once per long rest without preparation, slot or material components.'],
+    ]],
+    ['armorer','Armorer','Armeiro',[
+      'Magic Missile|Thunderwave','Mirror Image|Shatter','Hypnotic Pattern|Lightning Bolt','Fire Shield|Greater Invisibility','Passwall|Wall of Force',
+    ],[
+      [3,'Tools of the Trade','Ferramentas do Ofício','Gain heavy armor training and smith’s tools proficiency. Choose a different artisan’s tool if already proficient. Crafting armor takes half the usual time.'],
+      [3,'Arcane Armor','Armadura Arcana','While wearing armor, use a Magic action with smith’s tools to make it Arcane Armor. It ignores its Strength requirement for you, serves as a spellcasting focus, and remains arcane until you don a different suit or die. Don or doff it with a Utilize action. It cannot be removed against your will.'],
+      [3,'Armor Model','Modelo de Armadura','Select a model when you make the armor or after a short or long rest with smith’s tools. Its special weapon may use Intelligence. Dreadnaught: 1d10 Force melee weapon with Reach and forced movement, plus Giant Stature as a bonus action (INT uses, minimum one, per long rest). Guardian: 1d8 Thunder melee weapon imposes disadvantage on attacks against other targets, plus temporary HP equal to your Artificer level as a bonus action while Bloodied. These temporary HP are lost when removing the armor. Infiltrator: Lightning Launcher 90/300 ft., 1d6 Lightning plus 1d6 once per turn, +5 ft. speed and advantage on Stealth.'],
+      extraAttack,
+      [9,'Improved Armorer','Armeiro Aprimorado','Learn one extra Armor plan and create one extra replicated Armor item. Your armor model weapon gains +1 to attack and damage rolls.'],
+      [15,'Perfected Armor','Armadura Aperfeiçoada','Dreadnaught: 2d6 Force; Giant Stature grants +10 ft. reach, Large or Huge size and advantage on Strength checks and saves. Guardian: 1d10 Thunder; react to pull a visible Huge or smaller creature within 30 ft. up to 25 ft. toward you (Strength save), then make a melee attack if it ends within 5 ft. Infiltrator: 2d6 Lightning, causing the target to glow and attack you with disadvantage until your next turn. As a bonus action, fly at twice your speed until the end of the turn. The limited actions use Intelligence modifier (minimum one) per long rest.'],
+    ]],
+    ['artillerist','Artillerist','Artilheiro',[
+      'Shield|Thunderwave','Scorching Ray|Shatter','Fireball|Wind Wall','Ice Storm|Wall of Fire','Cone of Cold|Wall of Force',
+    ],[
+      [3,'Tools of the Trade','Ferramentas do Ofício','Gain proficiency with martial ranged weapons and woodcarver’s tools (or another artisan’s tool if already proficient). Crafting a magic wand takes half the usual time.'],
+      [3,'Eldritch Cannon','Canhão Sobrenatural','With smith’s or woodcarver’s tools, create a Small or Tiny cannon as a Magic action within 5 ft. It lasts 1 hour or until destroyed or dismissed. AC 18, HP five times class level, immune to Poison and Psychic damage. Mending heals 2d6. One free creation per long rest, further creations cost a slot. While within 60 ft., activate it as a bonus action and move it up to 15 ft.: Flamethrower (15-ft. cone, Dexterity save, 2d8 Fire or half), Force Ballista (120 ft., ranged spell attack, 2d8 Force and push 5 ft.), or Protector (chosen creatures within 10 ft. gain 1d8 + INT temporary HP).'],
+      [5,'Arcane Firearm','Arma de Fogo Arcana','After a long rest, mark a rod, staff, wand or martial ranged weapon with woodcarver’s tools. It serves as your Artificer focus and adds 1d8 to one damage roll per Artificer spell cast through it.'],
+      [9,'Explosive Cannon','Canhão Explosivo','Increase cannon damage and Protector temporary HP by 1d8. When a cannon within 60 ft. takes damage, react to destroy it and deal 3d10 Force in a 20-ft. radius (Dexterity save for half).'],
+      [15,'Fortified Position','Posição Fortificada','Maintain up to two cannons, create both with one Magic action and activate both with one bonus action. If the first costs a spell slot the second also costs a slot. Allies within 10 ft. of a cannon have half cover.'],
+    ]],
+    ['battle-smith','Battle Smith','Ferreiro de Batalha',[
+      'Heroism|Shield','Shining Smite|Warding Bond','Aura of Vitality|Conjure Barrage','Aura of Purity|Fire Shield','Banishing Smite|Mass Cure Wounds',
+    ],[
+      [3,'Tools of the Trade','Ferramentas do Ofício','Gain smith’s tools proficiency, or another artisan’s tool if already proficient. Crafting a magic weapon takes half the usual time.'],
+      [3,'Battle Ready','Prontidão para a Batalha','Gain martial weapon proficiency. You may use Intelligence for attacks and damage with magic weapons. A weapon you are proficient with serves as an Artificer focus.'],
+      [3,'Steel Defender','Defensor de Aço','Medium Construct with AC 12 + INT, HP 5 + five times your Artificer level, d8 Hit Dice, speed 40 ft. It acts on your turn, Dodging unless commanded with a bonus action. Its Force attack uses your spell attack modifier and deals 1d8 + 2 + INT. Repair (3/day) restores 2d8 + INT to itself, a Construct, or an object within 5 ft. It can react to impose disadvantage when a creature within 5 ft. attacks another target. Mending restores 2d6 HP. You can restore it one minute after touching it with a Magic action and spending a slot within one hour of death. Make a replacement with smith’s tools after a long rest. It is immune to Poison damage and the Charmed, Exhaustion and Poisoned conditions, and adds your proficiency bonus to checks and saves.'],
+      [5,'Extra Attack','Ataque Extra','Attack twice with the Attack action, or give up one attack to command the defender to use Force-Empowered Rend.'],
+      [9,'Arcane Jolt','Surto Arcano','On a magic-weapon hit or a hit by the defender, apply 2d6 extra Force damage, or heal a visible creature or object within 30 ft. of the target for 2d6. Once per turn, INT modifier uses (minimum one) per long rest.'],
+      [15,'Improved Defender','Defensor Aprimorado','Arcane Jolt increases to 4d6, and Deflect Attack deals 1d4 + INT Force damage to the attacker.'],
+    ]],
+    ['cartographer','Cartographer','Cartógrafo',[
+      'Faerie Fire|Guiding Bolt|Healing Word','Locate Object|Mind Spike','Call Lightning|Clairvoyance','Banishment|Locate Creature','Scrying|Teleportation Circle',
+    ],[
+      [3,'Tools of the Trade','Ferramentas do Ofício','Gain calligrapher’s supplies and cartographer’s tools proficiency, substituting other artisan’s tools for duplicates. Scribing a spell scroll takes half as long.'],
+      [3,'Adventurer’s Atlas','Atlas do Aventureiro','With cartographer’s tools after a long rest, give maps to 2 to 1 + INT creatures (minimum maximum of 2). The maps give +1d4 initiative and locate other holders on the same plane. Effects that require sight can target another holder through cover or without sight if in range. Maps expire on death or replacement.'],
+      [3,'Mapping Magic','Magia Cartográfica','Cast Faerie Fire without a slot INT times (minimum one) per long rest. Spend half your speed, rounded down, to teleport to a visible open space within 10 ft. of yourself or 5 ft. of a map holder within 30 ft. You need a nonzero speed.'],
+      [5,'Guided Precision','Precisão Guiada','Once per turn add INT to one damage roll for a Cartographer spell, or to an attack that hits a creature affected by your Faerie Fire. Damage cannot break your concentration on Faerie Fire.'],
+      [9,'Ingenious Movement','Movimento Engenhoso','When you use Flash of Genius, you or a visible willing creature within 30 ft. can also teleport up to 30 ft. to a visible open space.'],
+      [15,'Superior Atlas','Atlas Superior','A map holder reduced to 0 HP without instant death can destroy its map to set HP to twice your Artificer level and teleport within 5 ft. of you or another holder. With a map, you can cast Find the Path without preparation, slots or components once per long rest.'],
+    ]],
+  ];
+
+  function features(rows, subclass = null) {
+    return rows.map(([level,name,pt,text], index) => {
+      const id = [subclass || cls,level,index].join(':');
+      FEATURE_PT435[id] = {original:name,name:pt,text};
+      return {id, name, level, text, cls, subclass};
+    });
+  }
+  PROGRESSION47[cls] = {base:features(base), subclasses:{}};
+  for (const [slug,name,pt,spells,rows] of subclasses) {
+    const id = 'subclass-artificer-' + slug;
+    const spellMap = Object.fromEntries(spells.map((group,i) => [
+      [3,5,9,13,17][i], group.split('|').map(findSpell).filter(Boolean).map(e=>e.id),
+    ]));
+    const entry = {id, name, cls, classes:[cls], parent:cls, kind:'Subclasses', page:0, text:rows.map(r=>r[1]+'\n'+r[3]).join('\n\n'), source};
+    BOOK.entries.push(entry);
+    BOOK_PT444[id] = {name:pt,text:entry.text};
+    PROGRESSION47[cls].subclasses[id] = {id,name,spells:spellMap,features:features(rows,id),tables:[]};
+  }
+  BOOK.entries.push({id:'class-artificer-eberron',kind:'Classes',name:cls,page:0,source,text:base.map(r=>r[1]+'\n'+r[3]).join('\n\n')});
+
+  CLASS_CORE537[cls]={primary:'Inteligência',weapons:'Armas simples',
+    armor:'Armaduras leves, médias e escudos',
+    tools:'Ferramentas de ladrão, de funileiro e um tipo de ferramenta de artesão'};
+  const multiclassSummary = libMulticlass537;
+  libMulticlass537 = function (name) {
+    return name===cls ? text554(
+      'Dado de Vida d8, ferramentas de funileiro, uma perícia de Artífice, armaduras leves e médias e escudos.',
+      'd8 Hit Die, tinker’s tools, one Artificer skill, light and medium armor, and shields.'
+    ) : multiclassSummary(name);
+  };
+  const libraryProgression = libSpellProgression537;
+  libSpellProgression537 = function (name, sub) {
+    if (name!==cls) return libraryProgression(name,sub);
+    const rows=prepared.slice(1).map((count,i)=>{
+      const n=i+1, slots=SLOT_TABLE[Math.ceil(n/2)];
+      return '<tr><th scope="row">'+n+'</th><td>'+cantripCount451(cls,n)+'</td><td>'+count+'</td>'+
+        Array.from({length:5},(_,rank)=>'<td>'+(slots[rank]||'—')+'</td>').join('')+'</tr>';
+    });
+    const title=text554('Progressão de magia','Spell progression');
+    return libBar537(title,text554('Inteligência · espaços por círculo','Intelligence · slots by level'),
+      '<button onclick="libOpenSpells537()">'+text554('Consultar magias desta classe','View class spell list')+'</button>'+
+      '<div class="lib-table-scroll537"><table class="lib-spell-table537"><thead><tr><th>'+
+      text554('Nível','Level')+'</th><th>'+text554('Truques','Cantrips')+'</th><th>'+
+      text554('Preparadas','Prepared')+'</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>'+
+      rows.join('')+'</tbody></table></div>');
+  };
+
+  CLASSES.push(cls);
+  classNames548[cls] = 'Artificer';
+  HIT_DIE[cls] = 8;
+  CAST_ATTR[cls] = 3;
+  CLASS_REQ[cls] = [3];
+  W_CLASS[cls] = {saves:[2,3],skills:[1,6,9,11,12,13,15],n:2,gold:150,ac:'studded',can:2,sp:2,
+    kit:'Couro batido; adaga; ferramentas de ladrão; ferramentas de funileiro; pacote de aventureiro; 16 PO'};
+  DAILY451.add(cls);
+  const defaults = avatarDefaults571;
+  avatarDefaults571 = function (x) {
+    const options = defaults(x);
+    if (options.clothes === cls) options.clothes = 'Guerreiro';
+    return options;
+  };
+  const previousApply = wapply;
+  wapply = function () {
+    const result = previousApply.apply(this, arguments);
+    if (c()?.classes?.[0]?.name === cls) {
+      const tool = wd().extra.artificerTool604;
+      if (CRAFT_TOOLS47.includes(tool)) {
+        const p = playState();
+        p.artificerTool604 = tool;
+      }
+    } else if (c()?.play) delete c().play.artificerTool604;
+    return result;
+  };
+  const previousProficiency = proficiencySummary;
+  proficiencySummary = function () {
+    const result = previousProficiency.apply(this, arguments);
+    const tool = c()?.play?.artificerTool604;
+    if (!tool || c()?.classes?.[0]?.name !== cls) return result;
+    return result + '<p>'+esc(text554('Ferramenta de artesão', 'Artisan’s tools'))+' · '+esc(tool)+'</p>';
+  };
+  const wizardError = werror;
+  werror = function (step) {
+    const error = wizardError.apply(this,arguments);
+    if (error || step !== 6 || !c()?.creator554) return error;
+    const row=c().classes.find(item=>item.name===cls);
+    if (!row) return '';
+    const preparedCount=spellEntries().filter(e=>e.class451===cls && e.level>0 && !e.always && isPrepared451(e)).length;
+    return preparedCount<prepared[row.level]
+      ? text554('Artífice: conclua a seleção de magias preparadas.','Artificer: finish selecting prepared spells.') : '';
+  };
+
+  const classCaster = casterClass451;
+  casterClass451 = (row, x=c()) => row.name === cls || classCaster(row,x);
+  const spellMax = classSpellMax429;
+  classSpellMax429 = row => row.name === cls
+    ? SLOT_TABLE[Math.ceil(row.level/2)].length : spellMax(row);
+  const cantrips = cantripCount451;
+  cantripCount451 = (name, level) => name === cls
+    ? (level >= 1 ? 2 + Number(level >= 10) + Number(level >= 14) : 0) : cantrips(name,level);
+  const preparationLimit = preparationLimit453;
+  preparationLimit453 = row => row.name === cls ? (prepared[row.level] || 0) : preparationLimit(row);
+  const caster = casterInfo;
+  casterInfo = function (x) {
+    const artificer = x.classes.find(row => row.name === cls);
+    if (!artificer) return caster(x);
+    // The half-caster contribution follows the same round-up rule as Paladin.
+    const result=caster({...x,classes:x.classes.map(row => row === artificer ? {...row,name:'Paladino'} : row)});
+    const rank=x.artificer604?.drainedRank;
+    if (artificer.level>=6 && (rank===1 || rank===2)) result.slots[rank-1]++;
+    return result;
+  };
+
+  const armor = armorTraining54;
+  armorTraining54 = function (x) {
+    const result = armor(x);
+    if (x.classes?.some(row=>row.name===cls)) {
+      for (const category of ['light','medium','shield']) result.add(category);
+      if (x.bookChoices?.subclasses?.[cls] === 'subclass-artificer-armorer') result.add('heavy');
+    }
+    return result;
+  };
+  const weapon = weaponProf;
+  weaponProf = function (x,w) {
+    const sub = x.bookChoices?.subclasses?.[cls];
+    if (sub === 'subclass-artificer-battle-smith') return true;
+    if (sub === 'subclass-artificer-artillerist' && w.props.includes('ranged')) return true;
+    return weapon(x,w);
+  };
+
+  const weaponStats = weaponNumbers;
+  weaponNumbers = function (x, entry) {
+    if (entry?.ability==='auto' && Number(entry.magic)>0 &&
+        x.classes.some(row=>row.name===cls && row.level>=3) &&
+        x.bookChoices?.subclasses?.[cls]==='subclass-artificer-battle-smith') {
+      const standard=weaponStats(x,entry);
+      return standard?.ability!==3 && x.attrs[3]>x.attrs[standard?.ability]
+        ? weaponStats(x,{...entry,ability:3}) : standard;
+    }
+    return weaponStats(x,entry);
+  };
+
+  const entries = spellEntries;
+  spellEntries = function (x=c()) {
+    const result = entries(x);
+    const row = x?.classes?.find(item=>item.name===cls);
+    if (!row) return result;
+    const mending = findSpell('Mending');
+    if (mending && !result.some(e=>e.id===mending.id && e.class451===cls)) {
+      result.unshift({...mending,key:'class451:'+cls+':'+mending.id, class451:cls,
+        source:cls, always:true, canPrepare451:false, attr:3});
+    }
+    return result;
+  };
+
+  const gear = [
+    'Ball Bearings','Basket','Bedroll','Bell','Blanket','Block and Tackle','Bottle, Glass','Bucket','Caltrops','Candle','Crowbar',
+    'Flask','Grappling Hook','Hunting Trap','Jug','Lamp','Manacles','Net','Oil','Paper','Parchment','Pole',
+    'Pouch','Rope','Sack','Shovel','Spikes, Iron','String','Tinderbox','Torch','Vial',
+  ];
+  const priorGrants = grantsFor45;
+  grantsFor45 = function (name, level, subclass, feat, multiclass) {
+    const tasks = priorGrants.apply(this, arguments);
+    if (name !== cls) return tasks;
+    if (level === 1) {
+      if (multiclass) tasks.unshift({name:'Perícia de multiclasse · Artífice',mode:'prof',count:1,options:W_CLASS[cls].skills});
+      tasks.unshift({name:'Ferramentas de Artífice',mode:'fixed',count:0,options:[],
+        tools:multiclass ? ['Ferramentas de funileiro'] : ['Ferramentas de ladrão','Ferramentas de funileiro']});
+    }
+    if (level === 3) {
+      const tools = {
+        Alchemist:['Ferramentas de alquimista','Kit de herbalismo'],
+        Armorer:['Ferramentas de ferreiro'],
+        Artillerist:['Ferramentas de entalhador'],
+        'Battle Smith':['Ferramentas de ferreiro'],
+        Cartographer:['Suprimentos de calígrafo','Ferramentas de cartógrafo'],
+      }[subclass];
+      if (tools) tasks.push({name:'Ferramentas do Ofício',mode:'fixed',count:0,options:[],tools});
+    }
+    return tasks;
+  };
+  const priorExtras = wextras;
+  wextras = function () {
+    const choices = priorExtras();
+    if (wd().cls === cls) choices.push({key:'artificerTool604',label:'Artífice · ferramenta de artesão',
+      options:CRAFT_TOOLS47.filter(tool=>tool!=='Ferramentas de funileiro')});
+    return choices;
+  };
+
+  const levelOf = x => x?.classes?.find(row=>row.name===cls)?.level || 0;
+  const intelligence = x => Math.max(1, mod(x.attrs[3]));
+  const state = x => x.artificer604 ??= {plans:[], replicas:[], used:{}, gear:[]};
+  const limit = level => (level<2?0:level<6?2:level<10?3:level<14?4:level<18?5:6);
+  function syncArtificerInventory(x) {
+    const data=state(x), inventory=playInit(x).inventory;
+    const desired=new Map();
+    for (const name of data.replicas) desired.set('replica|'+name,{name,quantity:1});
+    for (const name of data.gear) {
+      const key='gear|'+name;
+      desired.set(key,{name,quantity:(desired.get(key)?.quantity||0)+1});
+    }
+    for (let i=inventory.length-1;i>=0;i--) {
+      const tag=inventory[i].artificer604;
+      if (!tag) continue;
+      const item=desired.get(tag);
+      if (!item) inventory.splice(i,1);
+      else {
+        inventory[i].quantity=item.quantity;
+        desired.delete(tag);
+      }
+    }
+    for (const [key,item] of desired) {
+      inventory.push({...item,id:crypto.randomUUID(),weight:0,equipped:false,artificer604:key});
+    }
+  }
+  const levelSpell = (x, slot) => {
+    const index=Number(slot)-1;
+    if (!Number.isInteger(index) || index<0 || index>=x.slots.length || x.used[index]>=x.slots[index]) return false;
+    x.used[index]++;
+    return true;
+  };
+  const availableSlots = x => x.slots.flatMap((count,i)=>count>(x.used[i]||0)?[String(i+1)]:[]);
+  const die = sides => {
+    const value=new Uint32Array(1);
+    crypto.getRandomValues(value);
+    return value[0]%sides+1;
+  };
+  const roll = (number,sides) => Array.from({length:number},()=>die(sides)).reduce((sum,value)=>sum+value,0);
+  const resourceSummary=libResource537;
+  libResource537 = function (name, level) {
+    if (name!==cls) return resourceSummary(name,level);
+    const count=limit(level);
+    return count ? text554('Planos','Plans')+' '+(count+2)+' · '+text554('Itens','Items')+' '+count : '—';
+  };
+  const option = value => '<option value="'+esc(value)+'">'+esc(value)+'</option>';
+  function openWorkbench() {
+    const x=c(), level=levelOf(x);
+    if (!level) return;
+    const data=state(x), count=limit(level), choices=plans.slice(0,level+1).flatMap(group=>group||[]);
+    const int=intelligence(x), modInt=mod(x.attrs[3]);
+    const sub=x.bookChoices?.subclasses?.[cls];
+    const alchemist=sub==='subclass-artificer-alchemist';
+    const armorer=sub==='subclass-artificer-armorer';
+    const artillerist=sub==='subclass-artificer-artillerist';
+    const smith=sub==='subclass-artificer-battle-smith';
+    const cartographer=sub==='subclass-artificer-cartographer';
+    const armorPlan = plan => /^(Armor,|Armor of Resistance|Elven Chain)/.test(plan);
+    const hasExtraArmor = armorer && level>=9;
+    const elixirNames = ['Healing','Swiftness','Resilience','Boldness','Flight','Choose effect'];
+    const cannonModes = ['Flamethrower','Force Ballista','Protector'];
+    const storedOptions = wentries('Magias').filter(spell=>spell.level>=1 && spell.level<=3 &&
+      spell.classes.includes(cls) && /Casting Time:\s*(?:1\s+)?Action\b/i.test(spell.text) &&
+      !/M[^\n]{0,130}consumes?/i.test(spell.text.split(/Duration:/i)[0]||''));
+    data.cannons??=[];
+    data.elixirs??=[];
+    data.atlas??=[];
+    data.replications??=0;
+    data.charges??={};
+    data.attuned??=[];
+    data.armorReplication??=false;
+    const maxAttunement=3+Number(level>=10)+Number(level>=14)+Number(level>=18);
+    const knownPlans=hasExtraArmor && data.extraArmor ? [...data.plans,data.extraArmor] : data.plans;
+    const ui=(pt,en)=>text554(pt,en);
+    const button=(text,action)=>'<button type="button" data-artificer-action="'+action+'">'+esc(text)+'</button>';
+    const select=(text,values,key)=>'<label>'+esc(text)+'<select data-artificer-select="'+key+'">'+values.map(option).join('')+'</select></label>';
+    const counter=(label,key,max)=>'<p>'+esc(label)+' · '+Math.min(data.used[key]||0,max)+' / '+max+' '+button(ui('Usar','Use'),key)+'</p>';
+    let html=select(ui('Objeto de funileiro','Tinkered gear'),gear,'gear')+button(ui('Criar objeto','Create gear'),'gear')+
+      '<p>'+esc(data.gear.join(', '))+' · '+(data.used.gear||0)+' / '+int+'</p>';
+    if (count) html+='<h3>'+ui('Replicar Item Mágico','Replicate Magic Item')+'</h3>'+
+      select(ui('Plano elegível','Eligible plan'),choices.filter(v=>!data.plans.includes(v)),'learn')+button(ui('Aprender plano','Learn plan'),'learn')+
+      select(ui('Plano conhecido','Known plan'),knownPlans,'replicate')+button(ui('Replicar','Replicate'),'replicate')+' '+button(ui('Esquecer plano','Forget plan'),'forget')+
+      '<p>'+esc(data.plans.join(', '))+' · '+data.plans.length+' / '+(count+2)+'</p><p>'+esc(data.replicas.join(', '))+' · '+data.replicas.length+' / '+count+'</p>';
+    if (count) html+='<details><summary>'+ui('Itens do apêndice','Appendix items')+'</summary>'+
+      choices.filter(name=>appendix[name]).map(name=>'<h4>'+esc(name)+'</h4><p>'+esc(appendix[name][2])+'</p>').join('')+'</details>';
+    if (level>=7) html+=counter(ui('Lampejo de Genialidade','Flash of Genius'),'flash',int);
+    if (sub==='subclass-artificer-alchemist' && level>=9) html+=counter('Lesser Restoration','restoration',int);
+    if (sub==='subclass-artificer-alchemist' && level>=15) html+=counter('Tasha’s Bubbling Cauldron','cauldron',1);
+    if (sub==='subclass-artificer-cartographer') html+=counter('Faerie Fire','faerie',int);
+    if (sub==='subclass-artificer-cartographer' && level>=15) html+=counter('Find the Path','path',1);
+    if (sub==='subclass-artificer-battle-smith' && level>=9) html+=counter(ui('Surto Arcano','Arcane Jolt'),'jolt',int);
+    if (sub==='subclass-artificer-armorer') html+=select(ui('Modelo de armadura','Armor model'),['Dreadnaught','Guardian','Infiltrator'],'armor')+button(ui('Salvar modelo','Save model'),'armor')+'<p>'+esc(data.armor||'')+'</p>';
+    if (level>=6 || alchemist || artillerist || smith) html=select(ui('Círculo a gastar','Slot level to expend'),availableSlots(x),'slot')+html;
+    const input=(label,key,value='',type='text')=>'<label>'+esc(label)+'<input type="'+type+'" data-artificer-input="'+key+'" value="'+esc(value)+'"></label>';
+    if (hasExtraArmor) html+='<h3>'+ui('Plano adicional de armadura','Bonus armor plan')+'</h3>'+
+      select(ui('Armadura','Armor'),choices.filter(armorPlan).filter(name=>!data.plans.includes(name)),'extraArmor')+
+      button(ui('Selecionar plano','Select plan'),'extraArmor')+'<p>'+esc(data.extraArmor||'')+'</p>';
+    const attunable=data.replicas.filter(needsAttunement);
+    if (attunable.length) html+=select(ui('Réplica que requer sintonização','Replica requiring attunement'),attunable,'attune')+
+      button(ui('Alternar sintonização','Toggle attunement'),'attune')+
+      '<p>'+esc(data.attuned.join(', '))+' · '+data.attuned.length+' / '+maxAttunement+'</p>';
+    const soulOptions=data.replicas.filter(name=>rarityOf(name)!=='Common');
+    if (level>=20 && x.hp===0 && soulOptions.length) html+='<fieldset><legend>'+
+      ui('Réplicas incomuns ou raras a desintegrar','Uncommon or Rare replicas to disintegrate')+'</legend>'+
+      soulOptions.map(name=>'<label><input type="checkbox" data-artificer-sacrifice value="'+esc(name)+'">'+esc(name)+'</label>').join('')+'</fieldset>'+
+      button(ui('Desintegrar para recuperar PV','Disintegrate to restore HP'),'soul');
+    if (count) html+='<p>'+ui('Criações restantes após descanso longo','Creations remaining after long rest')+': '+Math.max(0,count-data.replications)+'</p>';
+    if (level>=6 && data.replicas.length) html+='<h3>'+ui('Ajuste de Itens Mágicos','Magic Item Tinker')+'</h3>'+
+      select(ui('Réplica','Replica'),data.replicas,'adjust')+button(ui('Adicionar cargas','Add charges'),'charge')+
+      button(ui('Drenar','Drain'),'drain')+
+      select(ui('Novo plano','New plan'),data.plans.filter(v=>!data.replicas.includes(v)),'transmute')+button(ui('Transmutar','Transmute'),'transmute')+
+      '<p>'+esc(Object.entries(data.charges).map(([name,value])=>name+': +'+value).join(' · '))+'</p>';
+    if (level>=11) html+='<h3>'+ui('Item Armazenador de Magia','Spell-Storing Item')+'</h3>'+
+      select(ui('Magia a armazenar','Spell to store'),storedOptions.map(spell=>spell.name),'store')+
+      button(ui('Armazenar após descanso','Store after rest'),'store')+
+      (data.stored?'<p>'+esc(data.stored.name)+' · '+data.stored.remaining+' '+ui('usos restantes','uses remaining')+' '+button(ui('Usar','Use'),'useStored')+'</p>':'');
+    if (alchemist) html+='<h3>'+ui('Elixires experimentais','Experimental elixirs')+'</h3>'+
+      select(ui('Efeito escolhido','Chosen effect'),elixirNames.slice(0,5),'elixir')+button(ui('Criar com espaço','Create with slot'),'elixir')+
+      data.elixirs.map((name,i)=>'<p>'+esc(name)+' '+button(ui('Consumir','Consume'),'drink:'+i)+'</p>').join('');
+    if (armorer && data.armor==='Guardian' && x.hp*2<=x.maxhp) html+=button(ui('Campo Defensivo','Defensive Field'),'field');
+    if (armorer && data.armor==='Dreadnaught') html+=counter(ui('Estatura Gigante','Giant Stature'),'giant',int);
+    if (armorer && data.armor==='Guardian' && level>=15) html+=counter(ui('Atração do Guardião','Guardian pull'),'pull',int);
+    if (armorer && data.armor==='Infiltrator' && level>=15) html+=counter(ui('Voo do Infiltrador','Infiltrator flight'),'flight',int);
+    if (artillerist) html+='<h3>'+ui('Canhão Sobrenatural','Eldritch Cannon')+'</h3>'+
+      button(ui('Criar canhão','Create cannon'),'cannon')+select(ui('Modo de ativação','Activation mode'),cannonModes,'cannonMode')+
+      data.cannons.map((hp,i)=>'<p>CA 18 · '+hp+' / '+5*level+' PV '+button(ui('Ativar','Activate'),'fire:'+i)+
+        button('Mending','mend:'+i)+input(ui('PV atuais','Current HP'),'hp'+i,hp,'number')+
+        button(ui('Registrar PV','Set HP'),'cannonHP:'+i)+button(ui('Dispensar','Dismiss'),'dismiss:'+i)+
+        (level>=9?button(ui('Detonar','Detonate'),'detonate:'+i):'')+'</p>').join('');
+    if (smith) {
+      const maximum=5+5*level;
+      const hp=data.defenderHP??maximum;
+      html+='<h3>'+ui('Defensor de Aço','Steel Defender')+'</h3><p>CA '+(12+modInt)+' · '+hp+' / '+maximum+' PV · '+ui('Deslocamento 40 pés','Speed 40 ft.')+'</p>'+
+        input(ui('PV atuais','Current HP'),'defenderHP',hp,'number')+button(ui('Registrar PV','Set HP'),'defenderHP')+
+        button('Mending','mendDefender')+button(ui('Reparar','Repair'),'repairDefender')+
+        button(ui('Rolar ataque','Roll attack'),'strikeDefender')+
+        (hp===0?button(ui('Restaurar com espaço','Restore with slot'),'reviveDefender'):'');
+    }
+    if (cartographer) html+='<h3>'+ui('Atlas do Aventureiro','Adventurer’s Atlas')+'</h3>'+
+      input(ui('Portador do mapa','Map holder'),'map')+button(ui('Adicionar mapa','Add map'),'map')+
+      '<p>'+esc(data.atlas.join(', '))+' · '+data.atlas.length+' / '+Math.max(2,1+modInt)+'</p>'+
+      (level>=15?select(ui('Portador','Map holder'),data.atlas,'haven')+button(ui('Refúgio seguro','Safe Haven'),'haven'):'');
+    openPlayDialog(ui('Oficina do Artífice','Artificer’s workshop'),'<div id="artificer-workshop604">'+html+'</div>');
+    const root=document.getElementById('artificer-workshop604');
+    root.onclick = event => {
+      const action=event.target.closest('[data-artificer-action]')?.dataset.artificerAction;
+      if (!action || c()!==x) return;
+      const selected=key=>root.querySelector('[data-artificer-select="'+key+'"]')?.value;
+      const entered=key=>root.querySelector('[data-artificer-input="'+key+'"]')?.value;
+      const index=Number(action.split(':')[1]);
+      const kind=action.split(':')[0];
+      const adjust=selected('adjust');
+      const spend=(key,maximum)=>{
+        const used=data.used[key]||0;
+        if (used>=maximum) return false;
+        data.used[key]=used+1;
+        return true;
+      };
+      if (action==='gear' && gear.includes(selected('gear')) && spend('gear',int)) data.gear.push(selected('gear'));
+      if (action==='learn' && data.plans.length<count+2 && choices.includes(selected('learn')) && !data.plans.includes(selected('learn'))) data.plans.push(selected('learn'));
+      if (action==='forget' && data.planReplacementLevel!==level && data.plans.includes(selected('replicate'))) {
+        data.planReplacementLevel=level;
+        data.plans=data.plans.filter(p=>p!==selected('replicate'));
+        data.replicas=data.replicas.filter(p=>p!==selected('replicate'));
+      }
+      if (action==='replicate' && data.rested && knownPlans.includes(selected('replicate')) && !data.replicas.includes(selected('replicate'))) {
+        const plan=selected('replicate');
+        const bonus=hasExtraArmor && armorPlan(plan) && !data.armorReplication;
+        if (bonus || data.replications<count) {
+          data.replicas.push(plan);
+          data.replicas=data.replicas.slice(-(count+Number(hasExtraArmor)));
+          if (bonus) data.armorReplication=true;
+          else data.replications++;
+        }
+      }
+      if (hasExtraArmor && action==='extraArmor' && armorPlan(selected('extraArmor')||'') && choices.includes(selected('extraArmor'))) {
+        if (!data.extraArmor || data.planReplacementLevel!==level) {
+          if (data.extraArmor) {
+            data.replicas=data.replicas.filter(name=>name!==data.extraArmor);
+            data.planReplacementLevel=level;
+          }
+          data.extraArmor=selected('extraArmor');
+        }
+      }
+      if (action==='attune' && attunable.includes(selected('attune'))) {
+        const plan=selected('attune');
+        if (data.attuned.includes(plan)) data.attuned=data.attuned.filter(name=>name!==plan);
+        else if (data.attuned.length<maxAttunement) data.attuned.push(plan);
+      }
+      if (level>=20 && action==='soul' && x.hp===0) {
+        const sacrifice=new Set([...root.querySelectorAll('[data-artificer-sacrifice]:checked')].map(el=>el.value));
+        const before=data.replicas.length;
+        data.replicas=data.replicas.filter(name=>!sacrifice.has(name)||!soulOptions.includes(name));
+        x.hp=Math.min(x.maxhp,20*(before-data.replicas.length));
+      }
+      if (level>=6 && data.replicas.includes(adjust)) {
+        if (action==='charge' && levelSpell(x,selected('slot'))) data.charges[adjust]=(data.charges[adjust]||0)+Number(selected('slot'));
+        if (action==='drain' && spend('drain',1)) {
+          const rank=rarityOf(adjust)==='Common'?1:2;
+          data.replicas=data.replicas.filter(p=>p!==adjust);
+          delete data.charges[adjust];
+          data.drainedRank=rank;
+          recalc(x);
+        }
+        if (action==='transmute' && data.plans.includes(selected('transmute')) && !data.replicas.includes(selected('transmute')) && spend('transmute',1)) {
+          data.replicas=data.replicas.map(p=>p===adjust?selected('transmute'):p);
+          delete data.charges[adjust];
+        }
+      }
+      if (level>=11 && action==='store' && storedOptions.some(spell=>spell.name===selected('store')) && !data.used.store && data.rested) {
+        spend('store',1);
+        data.stored={name:selected('store'),remaining:2*int};
+      }
+      if (level>=11 && action==='useStored' && data.stored?.remaining>0) {
+        data.stored.remaining--;
+        toast(data.stored.name);
+      }
+      if (alchemist && action==='elixir' && elixirNames.slice(0,5).includes(selected('elixir')) && levelSpell(x,selected('slot'))) data.elixirs.push(selected('elixir'));
+      if (alchemist && kind==='drink' && data.elixirs[index]) toast(data.elixirs.splice(index,1)[0]);
+      if (armorer && action==='field' && data.armor==='Guardian' && x.hp*2<=x.maxhp) x.temp=Math.max(x.temp||0,level);
+      if (armorer && ['giant','pull','flight'].includes(action)) spend(action,int);
+      if (artillerist && kind==='cannon' && data.cannons.length<(level>=15?2:1) &&
+          (spend('cannon',1) || levelSpell(x,selected('slot')))) data.cannons.push(level*5);
+      if (artillerist && Number.isInteger(index) && data.cannons[index]!==undefined) {
+        if (kind==='dismiss' || kind==='detonate' && level>=9) {
+          if (kind==='detonate') toast('Force: '+roll(3,10));
+          data.cannons.splice(index,1);
+        }
+        if (kind==='mend') data.cannons[index]=Math.min(level*5,data.cannons[index]+roll(2,6));
+        if (kind==='cannonHP' && entered('hp'+index)!=='') {
+          data.cannons[index]=Math.min(level*5,Math.max(0,Number(entered('hp'+index))));
+          if (!data.cannons[index]) data.cannons.splice(index,1);
+        }
+        if (kind==='fire') {
+          const mode=selected('cannonMode');
+          const extra=Number(level>=9);
+          if (mode==='Flamethrower') toast('Fire: '+roll(2+extra,8));
+          if (mode==='Force Ballista') toast(ui('Ataque','Attack')+' '+(die(20)+pb()+modInt)+' · Force: '+roll(2+extra,8));
+          if (mode==='Protector') toast(ui('PV temporários','Temporary HP')+' '+Math.max(1,roll(1+extra,8)+modInt));
+        }
+      }
+      if (smith) {
+        const maximum=5+5*level, hp=data.defenderHP??maximum;
+        if (action==='defenderHP' && entered('defenderHP')!=='') data.defenderHP=Math.min(maximum,Math.max(0,Number(entered('defenderHP'))));
+        if (hp>0 && action==='mendDefender') data.defenderHP=Math.min(maximum,hp+roll(2,6));
+        if (hp>0 && action==='repairDefender' && spend('repairDefender',3)) data.defenderHP=Math.min(maximum,hp+Math.max(0,roll(2,8)+modInt));
+        if (hp>0 && action==='strikeDefender') toast(ui('Ataque','Attack')+' '+(die(20)+pb()+modInt)+' · Force: '+Math.max(0,die(8)+2+modInt));
+        if (hp===0 && action==='reviveDefender' && levelSpell(x,selected('slot'))) data.defenderHP=maximum;
+      }
+      if (cartographer && action==='map' && data.rested && data.atlas.length<Math.max(2,1+modInt)) {
+        const name=entered('map')?.trim().slice(0,80);
+        if (name && !data.atlas.includes(name)) data.atlas.push(name);
+      }
+      if (cartographer && level>=15 && action==='haven' && data.atlas.includes(selected('haven'))) {
+        data.atlas=data.atlas.filter(name=>name!==selected('haven'));
+        toast(ui('PV restaurados','HP restored')+' '+level*2);
+      }
+      if (armorer && action==='armor' && (!data.armor || data.modelChange)) {
+        data.armor=selected('armor');
+        data.modelChange=false;
+      }
+      if (['flash','restoration','faerie','jolt'].includes(action)) spend(action,int);
+      if (['cauldron','path'].includes(action)) spend(action,1);
+      data.attuned=data.attuned.filter(name=>data.replicas.includes(name));
+      data.charges=Object.fromEntries(Object.entries(data.charges).filter(([name])=>data.replicas.includes(name)));
+      syncArtificerInventory(x);
+      save();
+      openWorkbench();
+    };
+  }
+  const longRest = rest;
+  rest = function () {
+    const x=c();
+    if (levelOf(x)) {
+      const data=state(x);
+      data.used={};
+      data.gear=[];
+      data.replications=0;
+      data.armorReplication=false;
+      data.modelChange=true;
+      delete data.drainedRank;
+      data.rested=true;
+      data.atlas=[];
+      data.cannons=[];
+      data.defenderHP=undefined;
+      const level=levelOf(x);
+      const subclass=x.bookChoices?.subclasses?.[cls];
+      data.elixirs=subclass==='subclass-artificer-alchemist'
+        ? Array.from({length:2+Number(level>=5)+Number(level>=9)+Number(level>=15)},()=>
+          ['Healing','Swiftness','Resilience','Boldness','Flight','Choose effect'][die(6)-1]) : [];
+      syncArtificerInventory(x);
+
+    }
+    return longRest.apply(this,arguments);
+  };
+  const recover = shortRest;
+  shortRest = function () {
+    const x=c(), level=levelOf(x);
+    if (level && x.bookChoices?.subclasses?.[cls]==='subclass-artificer-armorer') state(x).modelChange=true;
+    if (level>=14) {
+      const data=state(x);
+      data.used.flash=level>=20 && data.attuned?.length ? 0 : Math.max(0,(data.used.flash||0)-1);
+    }
+    return recover.apply(this,arguments);
+  };
+
+  const showFeature = openCharacterFeature47;
+  openCharacterFeature47 = function (index) {
+    const feature=progressionRows47()[index];
+    const result=showFeature(index);
+    if (feature?.cls===cls) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=text554('Oficina do Artífice','Artificer’s workshop');
+      button.onclick=openWorkbench;
+      document.getElementById('play-body')?.append(button);
+    }
+    return result;
+  };
+}

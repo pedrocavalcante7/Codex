@@ -1,5 +1,5 @@
 {
-  "version": "5.95-web.1",
-  "apk_base": "5.95",
-  "note": "Compact labels, spell casting time and natural dashboard scrolling"
+  "version": "6.04",
+  "apk_base": "6.00",
+  "note": "Artificer, five subclasses, and opt-in avatar creator"
 }
