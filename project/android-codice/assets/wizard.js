@@ -2,6 +2,7 @@
 const POINT_COST=[0,1,2,3,4,5,7,9];
 const W_STEPS=['Raça / espécie','Antecedente','Classe','Atributos · 27 pontos','Itens iniciais','Perícias e habilidades','Magias','Revisão'];
 const W_CLASS={
+'Artífice':{saves:[2,3],skills:[1,6,9,11,12,13,15],n:2,gold:150,ac:'studded',can:2,sp:2,kit:'Couro batido; adaga; ferramentas de ladrão; ferramentas de funileiro; pacote de aventureiro; 16 PO'},
 'Bárbaro':{saves:[0,2],skills:[10,2,7,12,13,17],n:2,gold:75,kit:'Machado grande; 4 machadinhas; pacote de explorador; 15 PO',ac:'barbarian'},
 'Bardo':{saves:[1,5],skills:SKILLS.map((_,i)=>i),n:3,gold:90,kit:'Armadura de couro; 2 adagas; instrumento musical escolhido; pacote de artista; 19 PO',ac:'leather',can:2,sp:4},
 'Bruxo':{saves:[4,5],skills:[3,4,6,7,9,12,16],n:2,gold:100,kit:'Armadura de couro; foice; 2 adagas; foco arcano (orbe); livro (conhecimento oculto); pacote de estudioso; 15 PO',ac:'leather',can:2,sp:2},

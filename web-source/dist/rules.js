@@ -1,10 +1,14 @@
 // Regras numéricas 2024: sem concessão automática de talentos ou características.
 const HIT_DIE={'Bárbaro':12,'Bardo':8,'Bruxo':8,'Clérigo':8,'Druida':8,'Feiticeiro':6,'Guerreiro':10,'Ladino':8,'Mago':6,'Monge':8,'Paladino':10,'Patrulheiro':10};
 const CAST_ATTR={'Bardo':5,'Bruxo':5,'Clérigo':4,'Druida':4,'Feiticeiro':5,'Mago':3,'Paladino':5,'Patrulheiro':4};
+// Saved Artificers can render before the supplemental progression modules load.
+CLASSES.push('Artífice');
+HIT_DIE['Artífice']=8;
+CAST_ATTR['Artífice']=3;
 const SLOT_TABLE=[[],[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
 function initRules(x,newChar=false){if(!Array.isArray(x.classes)||!x.classes.length)x.classes=[{name:x.cls,level:x.level,third:false}];if(!x.calc)x.calc={hp:newChar,slots:newChar,hpBonus:0,perLevel:0,tough:false,acMode:'manual',shield:false,acBonus:0,initBonus:0,spellBonus:0,dcBonus:0};x.calc={hpBonus:0,perLevel:0,tough:false,acMode:'manual',shield:false,acBonus:0,initBonus:0,spellBonus:0,dcBonus:0,...x.calc};if(x.calc.dwarfHP===undefined){x.calc.dwarfHP=/anão|dwarf/i.test(x.species||'');const legacy=Number(x.bookChoices?.appliedSpeciesPV||0);if(legacy){x.calc.perLevel=Number(x.calc.perLevel||0)-legacy;x.bookChoices.appliedSpeciesPV=0;}}if(x.calc.draconicHP===undefined)x.calc.draconicHP=/draconic|dracônic|draconic/i.test(x.subclass||'');x.hitDiceUsed=x.hitDiceUsed||{};x.pactUsed=x.pactUsed||0;x.pact=x.pact||{count:0,level:0};}
 function hpValue(x){let con=mod(x.attrs[2]),first=x.classes[0],hp=Math.max(1,HIT_DIE[first.name]+con);for(let i=0;i<x.classes.length;i++){let p=x.classes[i],n=p.level-(i===0?1:0);hp+=n*Math.max(1,HIT_DIE[p.name]/2+1+con);}return Math.max(1,hp+Number(x.calc.hpBonus||0)+x.level*(Number(x.calc.perLevel||0)+(x.calc.tough?2:0)+(x.calc.dwarfHP?1:0))+((x.sorcererRules557==='2014'&&x.bookChoices?.subclasses?.Feiticeiro==='subclass-draconic2014-557'||x.calc.draconicHP&&((x.classes.find(p=>p.name==='Feiticeiro')?.level||0)>=3))?(x.classes.find(p=>p.name==='Feiticeiro')?.level||0):0));}
-function casterInfo(x){let casters=x.classes.filter(p=>['Bardo','Clérigo','Druida','Feiticeiro','Mago','Paladino','Patrulheiro'].includes(p.name)||(p.third&&p.level>=3));let n=0;for(let p of casters){if(['Paladino','Patrulheiro'].includes(p.name))n+=Math.ceil(p.level/2);else if(p.third)n+=casters.length===1?Math.ceil(p.level/3):Math.floor(p.level/3);else n+=p.level;}let war=x.classes.find(p=>p.name==='Bruxo')?.level||0;return{caster:Math.min(20,n),slots:Array.from({length:9},(_,i)=>SLOT_TABLE[Math.min(20,n)]?.[i]||0),pact:{count:war===0?0:war===1?1:war<11?2:war<17?3:4,level:war===0?0:Math.min(5,Math.ceil(war/2))}};}
+function casterInfo(x){let casters=x.classes.filter(p=>['Bardo','Clérigo','Druida','Feiticeiro','Mago','Paladino','Patrulheiro','Artífice'].includes(p.name)||(p.third&&p.level>=3));let n=0;for(let p of casters){if(['Paladino','Patrulheiro','Artífice'].includes(p.name))n+=Math.ceil(p.level/2);else if(p.third)n+=casters.length===1?Math.ceil(p.level/3):Math.floor(p.level/3);else n+=p.level;}let war=x.classes.find(p=>p.name==='Bruxo')?.level||0;return{caster:Math.min(20,n),slots:Array.from({length:9},(_,i)=>SLOT_TABLE[Math.min(20,n)]?.[i]||0),pact:{count:war===0?0:war===1?1:war<11?2:war<17?3:4,level:war===0?0:Math.min(5,Math.ceil(war/2))}};}
 function recalc(x){initRules(x);x.level=x.classes.reduce((n,p)=>n+p.level,0);x.cls=x.classes.map(p=>p.name).join(' / ');for(let p of x.classes)x.hitDiceUsed[p.name]=Math.min(x.hitDiceUsed[p.name]||0,p.level);let old=x.maxhp;if(x.calc.hp){x.maxhp=hpValue(x);if(x.maxhp!==old||x.applyCalculatedHP){x.hp=x.maxhp;x.applyCalculatedHP=false;}else{x.hp=Math.max(0,Math.min(x.maxhp,x.hp));}}if(x.calc.slots){let t=casterInfo(x);x.slots=t.slots;x.pact=t.pact;x.used=x.used.map((n,i)=>Math.min(n,x.slots[i]));x.pactUsed=Math.min(x.pactUsed,x.pact.count);}if(x.calc.acMode!=='manual'){let d=mod(x.attrs[1]),bases={none:10+d,leather:11+d,studded:12+d,hide:12+Math.min(2,d),chainshirt:13+Math.min(2,d),scale:14+Math.min(2,d),halfplate:15+Math.min(2,d),ring:14,chain:16,splint:17,plate:18,barbarian:10+d+mod(x.attrs[2]),monk:10+d+mod(x.attrs[4])};x.ac=(bases[x.calc.acMode]??10)+(x.calc.shield&&x.calc.acMode!=='monk'?2:0)+Number(x.calc.acBonus||0);}}
 const oldFresh=fresh;fresh=function(...args){let x=oldFresh(...args);initRules(x,true);x.hpCounterV12=true;x.spellAttr=CAST_ATTR[x.classes[0].name]??3;recalc(x);x.hp=x.maxhp;return x;};
 function changeClass(i,key,value){let x=c();if(key==='level')value=Math.max(1,Math.min(20,Math.floor(Number(value)||1)));let total=x.classes.reduce((n,p,j)=>n+(j===i&&key==='level'?value:p.level),0);if(total>20)return toast('O nível total não pode ultrapassar 20.');if(key==='name'&&x.classes.some((p,j)=>j!==i&&p.name===value))return toast('A classe já está na ficha.');x.classes[i][key]=value;if(key==='name'&&!['Guerreiro','Ladino'].includes(value))x.classes[i].third=false;recalc(x);save();render();}
@@ -198,13 +202,8 @@ function initializeArtificer604(){
       rows.join('')+'</tbody></table></div>');
   };
 
-  CLASSES.push(cls);
   classNames548[cls] = 'Artificer';
-  HIT_DIE[cls] = 8;
-  CAST_ATTR[cls] = 3;
   CLASS_REQ[cls] = [3];
-  W_CLASS[cls] = {saves:[2,3],skills:[1,6,9,11,12,13,15],n:2,gold:150,ac:'studded',can:2,sp:2,
-    kit:'Couro batido; adaga; ferramentas de ladrão; ferramentas de funileiro; pacote de aventureiro; 16 PO'};
   DAILY451.add(cls);
   const defaults = avatarDefaults571;
   avatarDefaults571 = function (x) {
@@ -249,8 +248,7 @@ function initializeArtificer604(){
   casterInfo = function (x) {
     const artificer = x.classes.find(row => row.name === cls);
     if (!artificer) return caster(x);
-    // The half-caster contribution follows the same round-up rule as Paladin.
-    const result=caster({...x,classes:x.classes.map(row => row === artificer ? {...row,name:'Paladino'} : row)});
+    const result=caster(x);
     const rank=x.artificer604?.drainedRank;
     if (artificer.level>=6 && (rank===1 || rank===2)) result.slots[rank-1]++;
     return result;

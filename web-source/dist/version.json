@@ -1,5 +1,5 @@
 {
-  "version": "6.07",
+  "version": "6.08",
   "apk_base": "6.00",
-  "note": "Character feature order, long-press spell preparation, and persistent Portent dice"
+  "note": "Fix startup with existing Artificer sheets"
 }
