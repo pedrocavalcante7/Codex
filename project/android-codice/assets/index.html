@@ -73,8 +73,8 @@ if(typeof BOOK_PT444!=='undefined')BOOK_PT444[id]={name:'Elfo do Mar',text:pt+'\
 if(typeof SPECIES_TRAITS411!=='undefined')SPECIES_TRAITS411[id]=traits.map((t,i)=>{const key='seaelf:'+i;if(typeof FEATURE_PT435!=='undefined')FEATURE_PT435[key]={original:t[0],name:t[1],source:t[2],text:t[3],cls:'Sea Elf',level:1};if(typeof TRAITS_PT444!=='undefined')TRAITS_PT444[id+':'+t[0]]={name:t[1],text:t[3]};return {id:key,name:t[0],text:t[2],level:1}});
 const isSea=x=>x&&(x.bookChoices?.species===id||x.species==='Elfo do Mar'||x.species==='Sea Elf');
 if(typeof speciesInfo445==='function'){const prev=speciesInfo445;speciesInfo445=function(x=c()){const info=prev(x);if(isSea(x)){info.type=SETTINGS48.language==='en'?'Humanoid':'Humanoide';info.speed=30;info.darkvision=60;info.swim=x.speed||30;}return info;}}
-if(typeof wapply==='function'){const prev=wapply;wapply=function(){const result=prev.apply(this,arguments);const x=c();if(isSea(x)&&Array.isArray(x.skills)){const i=13;if(typeof x.skills[i]==='number'&&x.skills[i]<1)x.skills[i]=1;save();}return result;}}
+if(typeof recalc==='function'){const prev=recalc;recalc=function(x){if(isSea(x)){x.skills=x.skills||{};const i=SK_EN.indexOf('Perception');if(i>=0)x.skills[i]=Math.max(1,Number(x.skills[i])||0);}return prev.apply(this,arguments);};}
 if(typeof libSpecies537==='function'){const prev=libSpecies537;libSpecies537=function(e){if(e.id!==id)return prev(e);const english=SETTINGS48.language==='en';return libBar537(english?'Sea Elf':'Elfo do Mar',distance48(30)+' · '+(english?'Medium':'Médio'),libRule537(english?en:pt)+traits.map(t=>libBar537(t[english?0:1],english?'Species trait':'Traço de espécie',libRule537(t[english?2:3]))).join(''));};}
-window.CODICE_APP_VERSION595='6.01';
+window.CODICE_APP_VERSION595='6.02';
 })();
 </script></body></html>
