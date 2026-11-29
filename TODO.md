@@ -1,9 +1,11 @@
 # Pendências e validação
 
 ## Prioridade de continuidade
-- [ ] Conferir versão real da branch main, APK e web; reconciliar resumo 5.94 com relato posterior de 5.98.
-- [ ] Confirmar acesso ao código web, pipeline de publicação existente e materiais privados de assinatura/build; nunca copiar segredos para o repositório público.
-- [ ] Verificar workflows existentes antes de criar ou alterar automação.
+- [x] Identificar release atual: 6.02/221; APK completo 6.00/219; publicação Pages confirmada pelo workflow.
+- [x] Confirmar fontes web e pipeline existente; assinatura funcionou no último build. Acesso direto ao backup privado não verificado.
+- [x] Inspecionar workflow existente e últimos cinco resultados.
+- [ ] Corrigir metadado web version.json e defaults manuais antigos em alteração futura.
+- [ ] Avaliar QA automatizado antes de publicar; atualmente não roda no workflow de release.
 - [ ] Validar instalação/atualização em Android físico e preservação de fichas (não comprovada no resumo 5.94).
 
 ## Revisões a confirmar (não são bugs reproduzidos nesta sessão)
