@@ -1,3 +1,17 @@
+
+## Estado verificado em 29/11/2026 — prevalece sobre o histórico 5.94
+
+- Release atual 6.02 / código 221; release-request.json confirma. Próximo código deve ser >=222, após conferir releases.
+- Último APK completo disponível: 6.00 / 219. 6.01 e 6.02 são pacotes de assets assinados, não APKs novos.
+- Workflow .github/workflows/codex-release.yml dispara por alteração de release-request.json em main; publica release, manifesto assinado e GitHub Pages a partir de web-source/dist. Cinco últimas execuções concluídas com sucesso; build e deploy da 6.02 confirmados no run 46299468843.
+- O workflow só gera APK completo na condição explícita 6.00/219. Mudanças Java exigem adaptar e validar o builder/workflow. Não alterar essa condição nem disparar release sem necessidade.
+- Fontes Android: project/android-codice/assets; web: web-source/dist. Atualizar ambas quando pertinente. Preservar assinatura e whitelist. Secrets já funcionaram no pipeline; não tentar extrair seus valores.
+- 6.01 adicionou Elfo do Mar; 6.02 ajustou proficiência em Percepção no recalc e wizard em ambas as plataformas. Validação funcional ainda não executada nesta auditoria.
+- web-source/dist/version.json ainda informa 5.95-web.1: metadado desatualizado, não fonte confiável da versão atual. Defaults manuais do workflow também antigos (5.97/215).
+- Workflow de release valida whitelist e empacotamento, mas não executa a suíte DOM de qa/. Sucesso de publicação não equivale a QA funcional ou instalação física.
+- Repositório público: não publicar chaves, backups privados ou conteúdo sem direitos de distribuição.
+
+---
 # Códice do Aventureiro / Adventurer's Codex 5.80
 Leia LEIA-PRIMEIRO.md e tools/build-codice-novo.py. A linha Android ativa é br.com.codice.aventureiro.novo, assinada com o backup separado Codice-Novo-assinatura-backup.json (Library libfile_dd07df089ee881918a5b80286a7ecdeb). O APK5.80/code198 atualiza Códice Novo5.79. Próximo code>=199. Não use a antiga assinatura indisponível. Preserve pacote novo, origem local, armazenamento e chave NOVA existente. Não gere outra chave. Android aceita apenas os 37 nomes existentes de assets: patch573 está anexado em spell-ui434.js. Não inclua chaves ou node_modules nos fontes. Não use agentes paralelos sem solicitação.
 Sempre entregue web e APK juntos. Site appgprj_6af9aa52b5108191a5573582917356b4; não recrie. APK com link sandbox direto.
