@@ -1,5 +1,5 @@
 /* Web release 5.95-web.1. Keep this origin and local storage keys stable on future updates. */
-const CODICE_WEB_VERSION='6.13';let installPromptWeb=null,webVersionCheckedAt=0;
+const CODICE_WEB_VERSION='6.14';let installPromptWeb=null,webVersionCheckedAt=0;
 function webEnglish(){return SETTINGS48.language==='en';}
 function importWebCharacter(){document.getElementById('import').click();}
 function installCodiceWeb(){if(installPromptWeb){installPromptWeb.prompt();installPromptWeb.userChoice.finally(()=>{installPromptWeb=null;});return;}toast(webEnglish()?'In your browser menu, choose Install app or Add to Home screen.':'No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial.');}
@@ -22,4 +22,4 @@ window.addEventListener('online',()=>checkWebUpdate());window.addEventListener('
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(registration=>registration.update()).catch(()=>{}));
 ensureWebTestCharacter();render();document.documentElement.classList.remove('codice-loading');document.getElementById('web-loading')?.remove();checkWebUpdate();
 
-function reloadCodex613(){document.body.insertAdjacentHTML('beforeend',"<div id=\"loading613\" role=\"status\"><span>Códice</span><progress aria-label=\"Carregando / Loading\"></progress></div>");requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()));}
+function reloadCodex613(){document.body.insertAdjacentHTML('beforeend',"<div id=\"loading613\" role=\"status\"><span>Códice</span><span class=\"loading-track614\" role=\"progressbar\" aria-label=\"Carregando / Loading\"><i></i></span></div>");requestAnimationFrame(()=>requestAnimationFrame(()=>location.reload()));}

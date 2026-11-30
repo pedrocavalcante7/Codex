@@ -3,6 +3,44 @@ const ATTR=['Força','Destreza','Constituição','Inteligência','Sabedoria','Ca
 const SKILLS=[['Acrobacia',1],['Arcanismo',3],['Atletismo',0],['Atuação',5],['Enganação',5],['Furtividade',1],['História',3],['Intimidação',5],['Intuição',4],['Investigação',3],['Lidar com Animais',4],['Medicina',4],['Natureza',3],['Percepção',4],['Persuasão',5],['Prestidigitação',1],['Religião',3],['Sobrevivência',4]];
 const TABS=['Visão geral','Combate','Magias','Equipamento','História','Catálogo','Criar ficha'];
 let db;try{db=JSON.parse(localStorage.getItem('codice2024')||'null')}catch{}if(!db||!Array.isArray(db.chars))db={chars:[],selected:null};let tab=0;
+
+const startupEquipment614 = new Map();
+for (const character of db.chars) {
+  const items = character.play?.inventory;
+  if (!Array.isArray(items)) continue;
+  const equipped = items.filter(item => item.id && item.equipped).map(item =>
+    [item.id, Array.isArray(item.equipSlots535) ? item.equipSlots535.slice() : null]);
+  if (equipped.length) startupEquipment614.set(character.id, {
+    equipped, acMode:character.calc?.acMode, shield:character.calc?.shield
+  });
+}
+// Early renders run before all class training and equipment rules are registered.
+function finishEquipmentStartup614() {
+  let changed = false;
+  for (const character of db.chars) {
+    const snapshot = startupEquipment614.get(character.id);
+    if (!snapshot) continue;
+    const inventory = new Map((character.play?.inventory || []).map(item => [item.id,item]));
+    for (const [id,slots] of snapshot.equipped) {
+      const item = inventory.get(id);
+      if (!item) continue;
+      if (!item.equipped) { item.equipped = true; changed = true; }
+      if (slots && JSON.stringify(slots) !== JSON.stringify(item.equipSlots535)) {
+        item.equipSlots535 = slots;
+        changed = true;
+      }
+    }
+    for (const key of ['acMode','shield']) {
+      if (character.calc && snapshot[key] !== undefined && character.calc[key] !== snapshot[key]) {
+        character.calc[key] = snapshot[key];
+        changed = true;
+      }
+    }
+  }
+  startupEquipment614.clear();
+  if (changed) { render(); save(); }
+}
+
 function fresh(name='Novo aventureiro',cls='Guerreiro',level=1){return{id:crypto.randomUUID(),name,cls,level,species:'',background:'',subclass:'',attrs:[10,10,10,10,10,10],skills:{},saves:[],hp:10,maxhp:10,temp:0,ac:10,speed:30,inspiration:false,deathSuccess:0,deathFail:0,notes:'',features:'',equipment:'',bio:'',money:0,spellAttr:3,slots:Array(9).fill(0),used:Array(9).fill(0),spellnotes:'',attacks:[],conditions:'',resource:''}}
 function c(){return db.chars.find(x=>x.id===db.selected)}function esc(x){return String(x??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}function mod(x){return Math.floor((x-10)/2)}function signed(x){return x>=0?'+'+x:x}function pb(){return 2+Math.floor((c().level-1)/4)}
 function save(){try{localStorage.setItem('codice2024',JSON.stringify(db,function(k,v){return k==='data'&&this.storageKey?undefined:v;}));document.querySelector('#saved').textContent='Tudo salvo';window.backupCodiceWeb?.()}catch{toast('Não foi possível salvar. Exporte um backup.')}}

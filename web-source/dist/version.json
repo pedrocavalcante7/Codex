@@ -1,5 +1,5 @@
 {
-  "version": "6.13",
-  "apk_base": "6.13",
-  "note": "Printable spell summary and loading screen"
+  "version": "6.14",
+  "apk_base": "6.14",
+  "note": "Animated update progress and equipment persistence"
 }
