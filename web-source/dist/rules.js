@@ -1116,7 +1116,14 @@ function initializeCodex610() {
     const button = document.createElement('button');
     button.textContent = text554('Sumário de Magias','Spell Summary');
     button.onclick = openSpellSummary613;
-    document.getElementById('play-body').prepend(button);
+    const body = document.getElementById('play-body');
+    body.prepend(button);
+    if (c()?.classes.some(row => row.name === 'Mago')) {
+      const copy = document.createElement('button');
+      copy.textContent = text554('Copiar para o grimório','Copy to spellbook');
+      copy.onclick = openWizardCopy617;
+      button.after(copy);
+    }
     return result;
   };
   const spellsView=magic;
@@ -1231,83 +1238,121 @@ function initializeCodex610() {
   if (c()) paintSort590();
 }
 
+function wizardCopyOptions617(character) {
+  const wizard = character.classes.find(row => row.name === 'Mago');
+  if (!wizard) return [];
+  const known = new Set(spellEntries(character).filter(e => e.class451 === 'Mago').map(wizardSpellIdentity454));
+  const max = classMax451(wizard);
+  return wentries('Magias').filter(e => e.level > 0 && e.level <= max &&
+    e.classes?.includes('Mago') && !known.has(wizardSpellIdentity454(e))).sort(spellCompare558);
+}
+
+function openWizardCopy617() {
+  const owner = c();
+  const options = wizardCopyOptions617(owner);
+  const title = text554('Copiar para o grimório','Copy to spellbook');
+  openPlayDialog(title, '');
+  const body = document.getElementById('play-body');
+  if (!options.length) {
+    body.textContent = text554('Todas as magias disponíveis já estão no grimório.', 'All available spells are already in the spellbook.');
+    return;
+  }
+  const form = document.createElement('form');
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', text554('Magia de Mago','Wizard spell'));
+  for (const e of options) select.add(new Option(e.level + ' · ' + spellTitle445(e), e.id));
+  const copy = document.createElement('button');
+  copy.type = 'submit';
+  copy.textContent = title;
+  form.append(select, copy);
+  body.append(form);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (c() !== owner) return;
+    const spell = wizardCopyOptions617(owner).find(e => String(e.id) === select.value);
+    if (!spell) return;
+    playState().spellPrepared['class451:Mago:' + spell.id] = false;
+    learnSpell451('Mago', spell.id);
+    save();
+    render();
+    openWizardCopy617();
+    toast(text554('Magia copiada para o grimório.', 'Spell copied to your spellbook.'));
+  };
+}
+
 function openSpellSummary613() {
   const character = c();
   if (!character) return;
+  const classes = character.classes;
+  const wizard = classes.some(row => row.name === 'Mago');
   const title = text554('Sumário de Magias', 'Spell Summary');
-  const wizard = character.classes.some(row => row.name === 'Mago');
-  const classes = character.classes.map(row => row.name);
-  const spells = new Map();
+  const groups = new Map();
+  const seen = new Set();
   for (const spell of spellEntries(character)) {
     const prepared = isPrepared451(spell);
     if (!prepared && !(wizard && spell.class451 === 'Mago' && ritual580(spell))) continue;
-    const group = classes.includes(spell.class451) ? classes.indexOf(spell.class451) : classes.length;
-    const key = JSON.stringify([group, spell.id || spell.key]);
-    if (!spells.has(key) || prepared) spells.set(key, {spell, prepared, group});
+    const key = JSON.stringify([spell.class451, spell.id || spell.key]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (!groups.has(spell.level)) groups.set(spell.level, []);
+    groups.get(spell.level).push({spell, prepared});
   }
-  const rows = [...spells.values()].sort((a,b) => a.group - b.group || a.spell.level - b.spell.level ||
-    spellTitle445(a.spell).localeCompare(spellTitle445(b.spell), SETTINGS48.language));
   const dialog = document.createElement('dialog');
   dialog.id = 'spell-summary613';
-  const heading = document.createElement('h2');
-  heading.textContent = title + ' · ' + character.name;
+  dialog.setAttribute('aria-label', title);
+  function add(parent, tag, value) {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  }
+  add(dialog, 'h2', character.name + ' · ' + title);
+  const multi = classes.length > 1;
+  add(dialog, 'p', classes.map((row,i) => (multi ? (i+1)+' · ' : '') +
+    classLabel548(row.name)+' '+row.level).join(' / '));
   const table = document.createElement('table');
   table.setAttribute('aria-label', title);
+  dialog.append(table);
   const body = table.createTBody();
-  const actions = document.createElement('footer');
-  function button(label, action) {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.onclick = action;
-    actions.append(b);
+  const levels = [...groups.keys()].sort((a,b) => a-b);
+  function section(cell, level, wide) {
+    const ordinal = ['','1st','2nd','3rd'][level] || level+'th';
+    add(cell,'h3',level ? text554(level+'º círculo',ordinal+' Level') : text554('Truques','Cantrips'));
+    const list = document.createElement('div');
+    list.className = wide ? 'summary-wide617' : '';
+    cell.append(list);
+    const entries = groups.get(level).sort((a,b) => compareSpellNames434(a.spell,b.spell));
+    for (const {spell,prepared} of entries) {
+      const line = document.createElement('div');
+      add(line,prepared ? 'strong' : 'span',spellTitle445(spell));
+      if (ritual580(spell)) add(line,'strong',' (R)');
+      const index = classes.findIndex(row => row.name === spell.class451);
+      if (multi && index >= 0) add(line,'sup',String(index+1));
+      list.append(line);
+    }
   }
-  if (typeof window.print === 'function') button(text554('Imprimir','Print'), () => window.print());
-  button(text554('Fechar','Close'), () => dialog.close());
-  dialog.append(heading, table, actions);
+  for (let i=0; i<levels.length; i++) {
+    const level = levels[i], next = levels[i+1];
+    const pair = level >= 2 && next !== undefined && groups.get(level).length <= 6 && groups.get(next).length <= 6;
+    const row = body.insertRow(), cell = row.insertCell();
+    cell.colSpan = pair ? 1 : 2;
+    section(cell,level,!pair);
+    if (pair) section(row.insertCell(),levels[++i],false);
+  }
+  if (!levels.length) body.insertRow().insertCell().textContent = text554('Nenhuma magia.','No spells.');
+  const actions = document.createElement('footer');
+  if (typeof window.print === 'function') add(actions,'button',text554('Imprimir','Print')).onclick = () => window.print();
+  add(actions,'button',text554('Fechar','Close')).onclick = () => dialog.close();
+  dialog.append(actions);
   document.body.append(dialog);
   dialog.showModal();
   function fit() {
-    const maxColumns = Math.max(1, Math.floor(dialog.clientWidth / 145));
-    for (let columns = 1; columns <= maxColumns; columns++) {
-      body.replaceChildren();
-      const height = Math.max(1, Math.ceil(rows.length / columns));
-      for (let i = 0; i < height; i++) {
-        const tr = body.insertRow();
-        for (let col = 0; col < columns; col++) {
-          const entry = rows[col * height + i];
-          const cell = tr.insertCell();
-          if (entry) {
-            const previous = rows[col * height + i - 1];
-            if (!previous || previous.group !== entry.group || i === 0) {
-              const label = document.createElement('small');
-              label.style.cssText = 'display:block;color:#704928;line-height:1.1';
-              label.textContent = classes[entry.group] ? classLabel548(classes[entry.group]) :
-                text554('Outras origens','Other sources');
-              cell.append(label);
-            }
-            const name = document.createElement(entry.prepared ? 'strong' : 'span');
-            name.style.fontWeight = entry.prepared ? '700' : '400';
-            name.textContent = (entry.spell.level || text554('Truque','Cantrip')) + ' · ' + spellTitle445(entry.spell);
-            cell.append(name);
-            if (!entry.prepared) {
-              const ritual = document.createElement('strong');
-              ritual.textContent = ' (R)';
-              ritual.style.fontWeight = '700';
-              cell.append(ritual);
-            }
-          } else if (!rows.length) cell.textContent = text554('Nenhuma magia.','No spells.');
-        }
-      }
-      table.style.fontSize = '14px';
+    for (let size=15; size>=11; size--) {
+      table.style.fontSize = size+'px';
       if (dialog.scrollHeight <= dialog.clientHeight) break;
     }
-    for (let size = 13; dialog.scrollHeight > dialog.clientHeight && size >= 8; size--)
-      table.style.fontSize = size + 'px';
   }
   fit();
-  window.addEventListener('resize', fit);
-  dialog.addEventListener('close', () => {
-    window.removeEventListener('resize', fit);
-    dialog.remove();
-  }, {once:true});
+  window.addEventListener('resize',fit);
+  dialog.addEventListener('close',() => { window.removeEventListener('resize',fit); dialog.remove(); },{once:true});
 }
