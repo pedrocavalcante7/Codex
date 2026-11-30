@@ -1848,8 +1848,8 @@ html body #play-body.settings598 .software-updates-group606 .software-updates606
 
 /* The wallet uses different input metrics in the Android WebView. */
 html[data-android-codex607] body #currency-bar .currency-item input {
-  padding-top: 7px !important;
-  padding-bottom: 1px !important;
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
 }
 body #view .spell-summary-grid429 > .spell-stat-prepared607 {
   background: radial-gradient(ellipse at 50% 0,#d6ad7550,transparent 65%),
@@ -1892,3 +1892,8 @@ body #view .spell-summary-grid429 > .spell-stat-prepared607.preparation-over454 
 body #view tr[data-spell-class-line610] > td { border-top: 1px solid #b58a44 !important; }
 
 body #view tr[data-spell-ritual611].unprepared451 { opacity: .65; }
+
+html:not([data-android-codex607]) body #currency-bar .currency-item input { padding-top: 0 !important; padding-bottom: 4px !important; }
+.portent-resource607 { justify-items: center; text-align: center; }
+.portent-results607 { justify-content: center; }
+.portent-die607 b { background: #523d66 !important; }

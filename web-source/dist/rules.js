@@ -718,7 +718,7 @@ function initializeCodex606() {
     const always = subclassSpells(x,artificer.level);
     for (const e of list(artificer)) {
       if (!existing.has(e.id)) rows.push({...e,key:key(e.id),class451:art,canPrepare451:true,
-        always:always.has(e.id),source:art,attr:3});
+        always:always.has(e.id),learnedOrigin451:always.has(e.id)?'subclass':undefined,source:art,attr:3});
     }
     return rows;
   };
@@ -1079,15 +1079,66 @@ function initializeCodex610() {
     try { return spellsView(); }
     finally { if (separate===undefined) delete state.separate548; else state.separate548=separate; }
   };
+
+  const previousFilter = filterSpell540;
+  filterSpell540 = function (spell) {
+    if (!previousFilter(spell)) return false;
+    return !spellFilters540().preparedOrRitual || isPrepared451(spell) ||
+      (spell.class451 === 'Mago' && ritual580(spell));
+  };
+  const previousFiltersDialog = openSpellFilters540;
+  openSpellFilters540 = function () {
+    previousFiltersDialog();
+    const only = document.querySelector('#play-body input[onchange*="prepared"]');
+    if (!only) return;
+    const label = only.closest('label');
+    const other = label.cloneNode(true);
+    const input = other.querySelector('input');
+    input.removeAttribute('onchange');
+    input.checked = Boolean(spellFilters540().preparedOrRitual);
+    other.querySelector('span').textContent = text554(
+      'Magias preparadas e magias de Ritual no Grimório adquiridas pela classe Mago',
+      'Prepared spells and Wizard spellbook rituals');
+    function change(rituals, prepared) {
+      playState().spellFilters540 = {...spellFilters540(), preparedOrRitual: rituals, prepared};
+      only.checked = prepared;
+      input.checked = rituals;
+      save();
+      render();
+    }
+    only.onchange = () => change(false, only.checked);
+    input.onchange = () => change(input.checked, false);
+    label.after(other);
+  };
+  togglePreparation541 = function (key) {
+    const spell = spellEntries(c()).find(item => item.key === key);
+    if (!spell?.level || !spell.canPrepare451 || spell.always) return;
+    const before = isPrepared451(spell);
+    prepareSpell451(key, !before);
+    if (isPrepared451(spell) === before) return;
+    toast(spellTitle445(spell) + (before ? text554(' não está mais preparada.', ' is no longer prepared.') :
+      text554(' preparada.', ' prepared.')));
+    if (typeof hpTouchFeedback === 'function') hpTouchFeedback();
+  };
+
   const orderedFeatures = orderedFeatures566;
   orderedFeatures566 = function () {
     const items = orderedFeatures();
     const classes = c()?.classes || [];
-    if (classes.length < 2) return items;
+
     const order = new Map(classes.map(({name}, index) => [name, index]));
     const classItems = items.filter(item => order.has(item.row.cls) && !item.row.grant?.origin);
-    classItems.sort((a, b) => order.get(a.row.cls) - order.get(b.row.cls) ||
+    if (classes.length > 1) classItems.sort((a, b) => order.get(a.row.cls) - order.get(b.row.cls) ||
       (a.row.level ?? Infinity) - (b.row.level ?? Infinity));
+    for (const header of classItems.filter(item => item.row.type === 'subclass')) {
+      const first = classItems.findIndex(item => item.row.cls === header.row.cls &&
+        item.row.subId && item.row.subId === header.row.subId);
+      const current = classItems.indexOf(header);
+      if (first >= 0 && first < current) {
+        classItems.splice(current, 1);
+        classItems.splice(first, 0, header);
+      }
+    }
     let index = 0;
     return items.map(item => order.has(item.row.cls) && !item.row.grant?.origin ? classItems[index++] : item);
   };
@@ -1097,7 +1148,7 @@ function initializeCodex610() {
     const x = c();
     if (!x) return;
     const result = paint();
-    if (x.classes?.length < 2) return result;
+
     const entries = new Map(spellEntries(x).map(spell => [spell.key, spell]));
     const order = new Map(x.classes.map(({name}, index) => [name, index]));
     const ritualGroup = 2 + order.size;
@@ -1115,8 +1166,9 @@ function initializeCodex610() {
     for (const body of document.querySelectorAll('#view .class-table451 tbody,#view .spell-table431 tbody')) {
       const rows = [...body.querySelectorAll(':scope > [data-spell-key431]')].map(row => ({
         row, group: group(entries.get(row.dataset.spellKey431)),
+        subclass: entries.has(row.dataset.spellKey431) && alwaysOrigin543(entries.get(row.dataset.spellKey431), x) === 'subclass',
       }));
-      rows.sort((a, b) => a.group - b.group);
+      rows.sort((a, b) => a.group - b.group || Number(b.subclass) - Number(a.subclass));
       let previous;
       for (const {row, group} of rows) {
         row.toggleAttribute('data-spell-ritual611', group === ritualGroup);

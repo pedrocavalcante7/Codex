@@ -1,5 +1,5 @@
 {
-  "version": "6.11",
-  "apk_base": "6.11",
-  "note": "Multiclass spell and character feature ordering"
+  "version": "6.12",
+  "apk_base": "6.12",
+  "note": "Subclass ordering, Wizard ritual filter and sheet refinements"
 }
