@@ -1199,14 +1199,16 @@ function openSpellSummary613() {
   if (!character) return;
   const title = text554('Sumário de Magias', 'Spell Summary');
   const wizard = character.classes.some(row => row.name === 'Mago');
+  const classes = character.classes.map(row => row.name);
   const spells = new Map();
   for (const spell of spellEntries(character)) {
     const prepared = isPrepared451(spell);
     if (!prepared && !(wizard && spell.class451 === 'Mago' && ritual580(spell))) continue;
-    const key = spell.id || spell.key;
-    if (!spells.has(key) || prepared) spells.set(key, {spell, prepared});
+    const group = classes.includes(spell.class451) ? classes.indexOf(spell.class451) : classes.length;
+    const key = JSON.stringify([group, spell.id || spell.key]);
+    if (!spells.has(key) || prepared) spells.set(key, {spell, prepared, group});
   }
-  const rows = [...spells.values()].sort((a,b) => a.spell.level - b.spell.level ||
+  const rows = [...spells.values()].sort((a,b) => a.group - b.group || a.spell.level - b.spell.level ||
     spellTitle445(a.spell).localeCompare(spellTitle445(b.spell), SETTINGS48.language));
   const dialog = document.createElement('dialog');
   dialog.id = 'spell-summary613';
@@ -1237,9 +1239,26 @@ function openSpellSummary613() {
         for (let col = 0; col < columns; col++) {
           const entry = rows[col * height + i];
           const cell = tr.insertCell();
-          if (entry) cell.textContent = (entry.spell.level || text554('Truque','Cantrip')) + ' · ' +
-            spellTitle445(entry.spell) + (entry.prepared ? '' : ' (Ritual)');
-          else if (!rows.length) cell.textContent = text554('Nenhuma magia.','No spells.');
+          if (entry) {
+            const previous = rows[col * height + i - 1];
+            if (!previous || previous.group !== entry.group || i === 0) {
+              const label = document.createElement('small');
+              label.style.cssText = 'display:block;color:#704928;line-height:1.1';
+              label.textContent = classes[entry.group] ? classLabel548(classes[entry.group]) :
+                text554('Outras origens','Other sources');
+              cell.append(label);
+            }
+            const name = document.createElement(entry.prepared ? 'strong' : 'span');
+            name.style.fontWeight = entry.prepared ? '700' : '400';
+            name.textContent = (entry.spell.level || text554('Truque','Cantrip')) + ' · ' + spellTitle445(entry.spell);
+            cell.append(name);
+            if (!entry.prepared) {
+              const ritual = document.createElement('strong');
+              ritual.textContent = ' (R)';
+              ritual.style.fontWeight = '700';
+              cell.append(ritual);
+            }
+          } else if (!rows.length) cell.textContent = text554('Nenhuma magia.','No spells.');
         }
       }
       table.style.fontSize = '14px';
