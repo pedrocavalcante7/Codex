@@ -1079,21 +1079,50 @@ function initializeCodex610() {
     try { return spellsView(); }
     finally { if (separate===undefined) delete state.separate548; else state.separate548=separate; }
   };
-  const paint=paintSort590;
-  paintSort590=function () {
-    const result=paint();
-    if (!c()?.classes || c().classes.length<2) return result;
-    const entries=new Map(spellEntries(c()).map(spell=>[spell.key,spell]));
-    const order=new Map(c().classes.map((row,index)=>[row.name,index]));
-    const owner=row=>entries.get(row.dataset.spellKey431)?.class451 || 'Origens';
+  const orderedFeatures = orderedFeatures566;
+  orderedFeatures566 = function () {
+    const items = orderedFeatures();
+    const classes = c()?.classes || [];
+    if (classes.length < 2) return items;
+    const order = new Map(classes.map(({name}, index) => [name, index]));
+    const classItems = items.filter(item => order.has(item.row.cls) && !item.row.grant?.origin);
+    classItems.sort((a, b) => order.get(a.row.cls) - order.get(b.row.cls) ||
+      (a.row.level ?? Infinity) - (b.row.level ?? Infinity));
+    let index = 0;
+    return items.map(item => order.has(item.row.cls) && !item.row.grant?.origin ? classItems[index++] : item);
+  };
+
+  const paint = paintSort590;
+  paintSort590 = function () {
+    const x = c();
+    if (!x) return;
+    const result = paint();
+    if (x.classes?.length < 2) return result;
+    const entries = new Map(spellEntries(x).map(spell => [spell.key, spell]));
+    const order = new Map(x.classes.map(({name}, index) => [name, index]));
+    const ritualGroup = 2 + order.size;
+    function group(spell) {
+      if (!spell) return Infinity;
+      const origin = alwaysOrigin543(spell, x);
+      if (origin === 'species') return 0;
+      if (origin === 'feat' || origin === 'background') return 1;
+      const index = order.get(spell.class451);
+      if (index === undefined) return Infinity;
+      if (spell.always || !spell.level || isPrepared451(spell)) return 2 + index;
+      if (spell.class451 === 'Mago' && ritual580(spell)) return ritualGroup;
+      return ritualGroup + 1 + index;
+    }
     for (const body of document.querySelectorAll('#view .class-table451 tbody,#view .spell-table431 tbody')) {
-      const rows=[...body.querySelectorAll(':scope > [data-spell-key431]')];
-      rows.sort((a,b)=>(order.get(owner(a))??order.size)-(order.get(owner(b))??order.size));
+      const rows = [...body.querySelectorAll(':scope > [data-spell-key431]')].map(row => ({
+        row, group: group(entries.get(row.dataset.spellKey431)),
+      }));
+      rows.sort((a, b) => a.group - b.group);
       let previous;
-      for (const row of rows) {
-        const current=owner(row);
-        row.toggleAttribute('data-spell-class-line610',!row.hidden && previous!==undefined && previous!==current);
-        if (!row.hidden) previous=current;
+      for (const {row, group} of rows) {
+        row.toggleAttribute('data-spell-ritual611', group === ritualGroup);
+        row.toggleAttribute('data-spell-class-line610', !row.hidden &&
+          previous >= 2 && group < ritualGroup && previous !== group);
+        if (!row.hidden) previous = group;
         body.append(row);
       }
     }

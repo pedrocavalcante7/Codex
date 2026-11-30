@@ -1888,5 +1888,7 @@ body #view .spell-summary-grid429 > .spell-stat-prepared607.preparation-over454 
 .portent-die607 b { grid-area: 1 / 1; z-index: 1; font: 700 16px/1 Georgia,serif; text-shadow: 0 1px 3px #140f20; }
 .portent-die607:disabled { opacity: .45; }
 
-/* Keep multiclass spells in the same table with one gold separator per class. */
+/* Separate adjacent prepared spell groups in the multiclass table. */
 body #view tr[data-spell-class-line610] > td { border-top: 1px solid #b58a44 !important; }
+
+body #view tr[data-spell-ritual611].unprepared451 { opacity: .65; }
