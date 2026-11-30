@@ -915,8 +915,33 @@ function initializeCodex607() {
     return {count: wizard.level >= 14 ? 3 : 2};
   };
   const resources = resourceRows;
+  function orderedResources616() {
+    const character = c();
+    const rows = resources();
+    if (!character || !rows.length) return rows;
+    const spells = new Map(spellEntries(character).map(spell => [spell.key, spell]));
+    const grants = liveFeatGrants47();
+    const history = [...(character.play?.levelHistory || []), character];
+    const groups = new Map();
+    for (const row of rows) {
+      const spell = spells.get(row.spellKey453);
+      const grant = grants.find(g => (g.uid && spell?.key.startsWith('feat:' + g.uid + ':')) ||
+        (g.featId && (row.feat538 === g.featId || spell?.key.startsWith('feat538:' + g.featId + ':'))));
+      const level = grant?.level || resourceLevel519(row, resourceOrigin517(row), spell);
+      const owner = grant?.cls || character.classes.find(cls => cls.name === spell?.class451 ||
+        row.key.startsWith(cls.name + ':') || row.source?.split(' · ')[0] === cls.name)?.name;
+      const acquired = history.find(sheet => sheet.classes?.some(cls => cls.name === owner && cls.level === level));
+      const at = acquired?.classes.reduce((sum, cls) => sum + cls.level, 0) || level;
+      const source = grant?.uid || row.feature538?.id || row.feature551?.id || row.source || row.key;
+      const key = JSON.stringify([at, source]);
+      if (!groups.has(key)) groups.set(key, {at, items:[]});
+      groups.get(key).items.push({row, circle:spell?.level ?? -1});
+    }
+    return [...groups.values()].sort((a,b) => a.at - b.at)
+      .flatMap(group => group.items.sort((a,b) => a.circle - b.circle).map(item => item.row));
+  }
   resourceRows = function () {
-    return resources.apply(this, arguments).filter(row => row.feature538?.name !== 'Portent');
+    return orderedResources616().filter(row => row.feature538?.name !== 'Portent');
   };
   const essentials = essentialsView;
   essentialsView = function () {
@@ -932,7 +957,8 @@ function initializeCodex607() {
     const spent = state?.spent || [];
     const title = text554(info.count===3?'Prodígio Maior':'Prodígio',info.count===3?'Greater Portent':'Portent');
     const art = '<svg viewBox="0 0 36 39" aria-hidden="true"><path d="M18 2 33 10v18l-15 9L3 28V10Zm0 0L8 26h20L18 2Zm0 35L8 26 3 10m15 27 10-11 5-16M3 10l15 3 15-3"/></svg>';
-    const controls = dice.length ? dice.map((value,index) => {
+    const exhausted = dice.length > 0 && dice.every((_,i) => spent.includes(i));
+    const controls = dice.length && !exhausted ? dice.map((value,index) => {
       const used = spent.includes(index);
       return '<button class="portent-die607" type="button" onclick="usePortent607('+index+')" '+
         'aria-label="'+esc(text554(used?'Resultado usado ':'Usar resultado ',used?'Result used ':'Use result ')+value)+'" '+
@@ -940,11 +966,22 @@ function initializeCodex607() {
     }).join('') : '<button type="button" class="portent-roll607" onclick="rollPortent607()">'+
       text554('Rolar ','Roll ')+info.count+'d20</button>';
     grid.insertAdjacentHTML('beforeend','<section class="portent-resource607"><h4>'+title+'</h4><div class="portent-results607">'+controls+'</div></section>');
+    const order = orderedResources616();
+    const index = order.findIndex(row => row.feature538?.name === 'Portent');
+    if (index >= 0) {
+      const later = order.slice(index+1).map(row => row.key);
+      const next = [...grid.querySelectorAll('.resource-row')].find(node => {
+        const action = node.querySelector('button[onclick*="spendResource"]')?.getAttribute('onclick') || '';
+        return later.some(key => action.includes(JSON.stringify(key)) || action.includes("'"+key+"'"));
+      });
+      if (next) next.before(grid.querySelector('.portent-resource607'));
+    }
     return box.innerHTML;
   };
   window.rollPortent607 = function () {
     const info = portentInfo(c());
-    if (!info || playState().portent607?.dice?.length) return;
+    const previous = playState().portent607;
+    if (!info || previous?.dice?.slice(0,info.count).some((_,i) => !previous.spent?.includes(i))) return;
     playState().portent607 = {dice:Array.from({length:info.count},()=>playRollDie(20)),spent:[]};
     save();
     render();

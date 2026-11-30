@@ -1,5 +1,5 @@
 {
-  "version": "6.15",
-  "apk_base": "6.15",
-  "note": "Compact class groups and preparation styling in Spell Summary"
+  "version": "6.16",
+  "apk_base": "6.16",
+  "note": "Group resources by grant and reroll exhausted Portent dice"
 }
