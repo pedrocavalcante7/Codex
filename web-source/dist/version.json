@@ -1,5 +1,5 @@
 {
-  "version": "6.12",
-  "apk_base": "6.12",
-  "note": "Subclass ordering, Wizard ritual filter and sheet refinements"
+  "version": "6.13",
+  "apk_base": "6.13",
+  "note": "Printable spell summary and loading screen"
 }

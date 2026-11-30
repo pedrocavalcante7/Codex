@@ -675,6 +675,13 @@ function initializeCodex606() {
       actions.append(panel.querySelector('#check-update595'),panel.querySelector('#rollback-update595'));
       panel.append(actions);
     }
+    if (c()) {
+      const summary = document.createElement('button');
+      summary.type = 'button';
+      summary.textContent = text554('Sumário de Magias','Spell Summary');
+      summary.onclick = openSpellSummary613;
+      document.getElementById('play-body').prepend(summary);
+    }
     const version = document.querySelector('.release-version569');
     if (version) version.textContent = text554('Versão','Version')+' '+window.CODICE_APP_VERSION595;
     return result;
@@ -1069,6 +1076,10 @@ function initializeCodex610() {
   openSpellSettings445=function () {
     const result=spellSettings.apply(this,arguments);
     document.getElementById('spell-separate548')?.closest('label')?.remove();
+    const button = document.createElement('button');
+    button.textContent = text554('Sumário de Magias','Spell Summary');
+    button.onclick = openSpellSummary613;
+    document.getElementById('play-body').prepend(button);
     return result;
   };
   const spellsView=magic;
@@ -1181,4 +1192,66 @@ function initializeCodex610() {
     return result;
   };
   if (c()) paintSort590();
+}
+
+function openSpellSummary613() {
+  const character = c();
+  if (!character) return;
+  const title = text554('Sumário de Magias', 'Spell Summary');
+  const wizard = character.classes.some(row => row.name === 'Mago');
+  const spells = new Map();
+  for (const spell of spellEntries(character)) {
+    const prepared = isPrepared451(spell);
+    if (!prepared && !(wizard && spell.class451 === 'Mago' && ritual580(spell))) continue;
+    const key = spell.id || spell.key;
+    if (!spells.has(key) || prepared) spells.set(key, {spell, prepared});
+  }
+  const rows = [...spells.values()].sort((a,b) => a.spell.level - b.spell.level ||
+    spellTitle445(a.spell).localeCompare(spellTitle445(b.spell), SETTINGS48.language));
+  const dialog = document.createElement('dialog');
+  dialog.id = 'spell-summary613';
+  const heading = document.createElement('h2');
+  heading.textContent = title + ' · ' + character.name;
+  const table = document.createElement('table');
+  table.setAttribute('aria-label', title);
+  const body = table.createTBody();
+  const actions = document.createElement('footer');
+  function button(label, action) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = action;
+    actions.append(b);
+  }
+  if (typeof window.print === 'function') button(text554('Imprimir','Print'), () => window.print());
+  button(text554('Fechar','Close'), () => dialog.close());
+  dialog.append(heading, table, actions);
+  document.body.append(dialog);
+  dialog.showModal();
+  function fit() {
+    const maxColumns = Math.max(1, Math.floor(dialog.clientWidth / 145));
+    for (let columns = 1; columns <= maxColumns; columns++) {
+      body.replaceChildren();
+      const height = Math.max(1, Math.ceil(rows.length / columns));
+      for (let i = 0; i < height; i++) {
+        const tr = body.insertRow();
+        for (let col = 0; col < columns; col++) {
+          const entry = rows[col * height + i];
+          const cell = tr.insertCell();
+          if (entry) cell.textContent = (entry.spell.level || text554('Truque','Cantrip')) + ' · ' +
+            spellTitle445(entry.spell) + (entry.prepared ? '' : ' (Ritual)');
+          else if (!rows.length) cell.textContent = text554('Nenhuma magia.','No spells.');
+        }
+      }
+      table.style.fontSize = '14px';
+      if (dialog.scrollHeight <= dialog.clientHeight) break;
+    }
+    for (let size = 13; dialog.scrollHeight > dialog.clientHeight && size >= 8; size--)
+      table.style.fontSize = size + 'px';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  dialog.addEventListener('close', () => {
+    window.removeEventListener('resize', fit);
+    dialog.remove();
+  }, {once:true});
 }

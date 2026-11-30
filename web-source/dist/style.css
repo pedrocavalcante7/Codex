@@ -1897,3 +1897,15 @@ html:not([data-android-codex607]) body #currency-bar .currency-item input { padd
 .portent-resource607 { justify-items: center; text-align: center; }
 .portent-results607 { justify-content: center; }
 .portent-die607 b { background: #523d66 !important; }
+
+#spell-summary613 { box-sizing:border-box; width:min(95vw,850px); max-width:95vw; max-height:94dvh; overflow:auto; padding:12px; background:#f5e7cb; color:#34252b; }
+#spell-summary613 h2 { margin:0 0 6px; text-align:center; }
+#spell-summary613 table { width:100%; table-layout:fixed; border-collapse:collapse; }
+#spell-summary613 td { font:inherit; line-height:1.14; padding:.12em .32em; border:1px solid #aa926e; overflow-wrap:anywhere; }
+#spell-summary613 footer { position:static; display:flex; justify-content:center; gap:8px; margin:6px 0 0; }
+@media print {
+  body:has(#spell-summary613) > :not(#spell-summary613) { display:none!important; }
+  #spell-summary613[open] { position:static!important; display:block; max-height:none; height:auto; overflow:visible; width:100%; max-width:none; margin:0; border:0; }
+  #spell-summary613 footer, #spell-summary613::backdrop { display:none; }
+  #spell-summary613 tr { break-inside:avoid; }
+}
