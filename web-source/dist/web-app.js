@@ -1,5 +1,5 @@
 /* Web release 5.95-web.1. Keep this origin and local storage keys stable on future updates. */
-const CODICE_WEB_VERSION='6.17';let installPromptWeb=null,webVersionCheckedAt=0;
+const CODICE_WEB_VERSION='6.18';let installPromptWeb=null,webVersionCheckedAt=0;
 function webEnglish(){return SETTINGS48.language==='en';}
 function importWebCharacter(){document.getElementById('import').click();}
 function installCodiceWeb(){if(installPromptWeb){installPromptWeb.prompt();installPromptWeb.userChoice.finally(()=>{installPromptWeb=null;});return;}toast(webEnglish()?'In your browser menu, choose Install app or Add to Home screen.':'No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial.');}

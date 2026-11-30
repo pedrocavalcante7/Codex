@@ -845,6 +845,17 @@ function initializeCodex607() {
     return previousText(feature);
   };
 
+  // Legacy sheet decoration runs after the spell panel has been inserted.
+  if (typeof decorate519 === 'function') {
+    const decorateStats = decorate519;
+    decorate519 = function () {
+      const result = decorateStats.apply(this, arguments);
+      document.querySelectorAll('.spell-summary-grid429 > .preparation-summary453 svg')
+        .forEach(icon => icon.remove());
+      return result;
+    };
+  }
+
   const previousMagic = magic;
   magic = function () {
     const box = document.createElement('div');
@@ -852,8 +863,7 @@ function initializeCodex607() {
     const prepared = box.querySelector('.spell-summary-grid429 > .preparation-summary453');
     if (prepared) {
       prepared.classList.add('spell-stat510','spell-stat-prepared607','preparation-art519');
-      if (!prepared.querySelector('.spell-stat-art510')) prepared.insertAdjacentHTML('afterbegin',
-        '<svg class="spell-stat-art510" viewBox="0 0 36 40" aria-hidden="true"><path d="M18 8C13 5 8 5 3 8v24c5-3 10-3 15 0 5-3 10-3 15 0V8c-5-3-10-3-15 0Zm0 0v24M7 13c2-1 5-1 7 0m-7 5c2-1 5-1 7 0m8 2 2 2 5-6M7 23c2-1 5-1 7 0"/><path d="M24 2v7m-3.5-3.5h7"/></svg>');
+      prepared.querySelectorAll('svg').forEach(icon => icon.remove());
     }
     const entries = new Map(spellEntries().map(spell => [spell.key, spell]));
     for (const row of box.querySelectorAll('[data-spell-key431]')) {

@@ -1,5 +1,5 @@
 {
-  "version": "6.17",
-  "apk_base": "6.17",
-  "note": "Wizard spellbook copying and compact spell summary"
+  "version": "6.18",
+  "apk_base": "6.18",
+  "note": "Remove the prepared spells book icon and center the counter"
 }
