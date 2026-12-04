@@ -66,7 +66,25 @@ function openItemPicker(){openPlayDialog('Adicionar equipamento',`<label>Item<se
 function addInventoryItem(id){const e=getBook(id);if(!e||e.kind!=='Equipamento')return;const p=playState(),old=p.inventory.find(i=>i.bookId===id);if(old)old.quantity++;else{const match=e.text.match(/(\d+(?:\.\d+)?)\s*(?:lb\.|1b\.)/);p.inventory.push({id:crypto.randomUUID(),bookId:id,name:e.name,quantity:1,weight:match?+match[1]:0,equipped:false});}save();render();document.querySelector('#play-dialog').close();}
 function qualifiesClass(x,cls){return (CLASS_REQ[cls]||[]).every(req=>Array.isArray(req)?req.some(i=>x.attrs[i]>=13):x.attrs[req]>=13);}
 let levelDraft=null;
-function openLevelUp(){const x=c();if(x.level>=20)return toast('Nível total máximo: 20.');levelDraft={cls:x.classes[0].name,subclass:'',asi:'none',a:0,b:0};openPlayDialog('Evoluir personagem',`<div id="levelup-body"></div>`);renderLevelUp();}
+function openLevelUp() {
+  const character = c();
+  if (!character || character.level >= 20) return toast(text554('Nível total máximo: 20.', 'Maximum character level: 20.'));
+  levelDraft = null;
+  const prompt = text554('Qual classe recebe o próximo nível?', 'Which class gains the next level?');
+  const choices = [['', text554('Escolha uma classe…', 'Choose a class…')],
+    ...CLASSES.map(name => [name, classLabel548(name)])];
+  openPlayDialog(prompt, '<div id="levelup-body">' + pselect(prompt, 'cls', choices, '', 'chooseLevelClass619') + '</div>');
+  document.getElementById('levelup-body').dataset.owner = character.id;
+}
+
+function chooseLevelClass619(key, name) {
+  const body = document.getElementById('levelup-body');
+  if (!body || !c() || body.dataset.owner !== String(c().id) || c().level >= 20 || !CLASSES.includes(name)) return;
+  levelDraft = {cls:name, subclass:'', asi:'none', a:0, b:0};
+  document.getElementById('play-title').textContent = text554('Evoluir personagem', 'Level Up');
+  renderLevelUp();
+  enhanceSelects(body);
+}
 function nextClassLevel(cls){return (c().classes.find(p=>p.name===cls)?.level||0)+1;}
 function asiLevel(cls,n){return [4,8,12,16].includes(n)||(cls==='Guerreiro'&&[6,14].includes(n))||(cls==='Ladino'&&n===10);}
 function setLevelDraft(k,v){levelDraft[k]=['a','b'].includes(k)?Number(v):v;if(k==='cls'){levelDraft.subclass='';levelDraft.asi='none';}renderLevelUp();}

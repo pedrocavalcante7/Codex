@@ -1,5 +1,5 @@
 {
-  "version": "6.18",
-  "apk_base": "6.18",
-  "note": "Remove the prepared spells book icon and center the counter"
+  "version": "6.19",
+  "apk_base": "6.19",
+  "note": "Explicit level-up class choice, creator portrait upload and background ability labels"
 }

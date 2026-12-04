@@ -1014,6 +1014,42 @@ function initializeCodex607() {
 }
 
 function initializeCodex610() {
+  const previousWizardRender = wrender;
+  wrender = function () {
+    const result = previousWizardRender.apply(this, arguments);
+    if (wizardIndex !== 7 || pendingNew440 || !c()) return result;
+    const root = document.getElementById('wizard-body');
+    if (root.querySelector('#review-portrait619')) return result;
+    const label = document.createElement('label');
+    label.id = 'review-portrait619';
+    label.textContent = text554('Enviar imagem do personagem', 'Upload character portrait');
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    const status = document.createElement('small');
+    status.setAttribute('role', 'status');
+    input.onchange = async event => {
+      if (!input.files?.length) return;
+      await uploadPortrait(event);
+      if (!document.getElementById('crop-dialog').open) {
+        status.textContent = document.getElementById('portrait-upload-status').textContent;
+        return;
+      }
+      document.getElementById('crop-dialog').addEventListener('close', () => {
+        if (root.isConnected && wizardIndex === 7 && document.getElementById('creation-wizard').open) wrender();
+      }, {once:true});
+    };
+    label.append(input, status);
+    if (c().portraitUpload?.data) {
+      const preview = document.createElement('img');
+      preview.src = c().portraitUpload.data;
+      preview.alt = text554('Retrato atual', 'Current portrait');
+      preview.width = 72;
+      label.append(preview);
+    }
+    root.append(label);
+    return result;
+  };
   let levelBatch = null;
   const dialog = document.getElementById('play-dialog');
   const title = task => text554(classLabel548(task.cls)+' Nível '+task.level, 'Level '+task.level+' '+classLabel548(task.cls));

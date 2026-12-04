@@ -20,7 +20,17 @@ const W_LINE={Elfo:['Alto elfo','Elfo da floresta','Drow'],Gnomo:['Gnomo da flor
 let wizardIndex=0;
 function wd(){const x=c();if(!x.creationWizard)x.creationWizard={species:'',background:'',cls:'',lineage:'',base:[8,8,8,8,8,8],boostMode:'2+1',a:0,b:1,cast:5,skills:[],classKit:'A',bgKit:'A',spells:[],cantrips:[],extra:{},step:0};return x.creationWizard;}
 function wentries(k){return BOOK.entries.filter(e=>e.kind===k);}
-function wselect(label,key,options,value){return `<label>${label}<select aria-label="${esc(label)}" onchange="wanswer('${key}',this.value)"><option value="">Escolher…</option>${options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(value)===String(v)?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;}
+function backgroundOption619(id, name) {
+  const custom = id === 'background-custom';
+  const indices = custom ? (c()?.customBackground?.abilities || []) :
+    (getBook(id)?.abilities || []).map(ability => AB_EN.indexOf(ability));
+  const labels = indices.filter(i => i >= 0 && i < 6).map(i =>
+    SETTINGS48.language === 'en' ? AB_EN[i] : ATTR[i]);
+  const detail = labels.length ? labels.join(', ') :
+    custom ? text554('três atributos à escolha', 'choose three abilities') : '';
+  return detail ? name + ' — ' + detail : name;
+}
+function wselect(label,key,options,value){return `<label>${label}<select aria-label="${esc(label)}" onchange="wanswer('${key}',this.value)"><option value="">Escolher…</option>${options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(value)===String(v)?'selected':''}>${esc(key === 'background' ? backgroundOption619(v,t) : t)}</option>`}).join('')}</select></label>`;}
 function wspent(base){return base.reduce((a,n)=>a+(POINT_COST[n-8]??999),0);}
 function wanswer(key,value){if(value==='')return;const d=wd();if(key.startsWith('base')){const i=+key.slice(4),b=[...d.base];b[i]=+value;if(wspent(b)>27)return toast('Essa compra ultrapassa os 27 pontos.');d.base=b;}else if(key.startsWith('skill')){d.skills[+key.slice(5)]=+value;}else if(key.startsWith('extra:'))d.extra[key.slice(6)]=value;else if(key.startsWith('cantrip'))d.cantrips[+key.slice(7)]=value;else if(key.startsWith('spell'))d.spells[+key.slice(5)]=value;else{d[key]=['a','b','cast'].includes(key)?+value:value;if(key==='species'){d.lineage='';d.extra={};}if(key==='background'){const bg=getBook(value);const a=bg.abilities.map(n=>AB_EN.indexOf(n));d.a=a[0];d.b=a[1];d.extra={};}if(key==='cls'){d.skills=[];d.spells=[];d.cantrips=[];d.extra={};d.classKit='A';}}
  wapply();save();render();wrender();}
