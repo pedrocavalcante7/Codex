@@ -1,5 +1,5 @@
 {
-  "version": "6.19",
-  "apk_base": "6.19",
-  "note": "Explicit level-up class choice, creator portrait upload and background ability labels"
+  "version": "6.20",
+  "apk_base": "6.20",
+  "note": "Use saved custom background abilities in Point Buy and English starting pack item names"
 }

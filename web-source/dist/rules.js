@@ -1402,3 +1402,40 @@ function openSpellSummary613() {
   window.addEventListener('resize',fit);
   dialog.addEventListener('close',() => { window.removeEventListener('resize',fit); dialog.remove(); },{once:true});
 }
+
+function initializeCreator620() {
+  const indexedBook = getBook;
+  getBook = function (id) {
+    return id === CUSTOM_BG_ID ? customBackgroundEntry620() : indexedBook(id);
+  };
+
+  const english = {
+    'Mochila':'Backpack', 'Saco de dormir':'Bedroll', 'Óleo (frasco)':'Oil (flask)',
+    'Rações (1 dia)':'Rations (1 day)', 'Corda (50 pés)':'Rope (50 ft.)',
+    'Caixa para fogo':'Tinderbox', 'Tocha':'Torch', 'Cantil cheio':'Full Waterskin',
+    'Estrepes (saco)':'Caltrops (bag)', 'Pé de cabra':'Crowbar',
+    'Esferas de metal (saco)':'Ball Bearings (bag)', 'Sino':'Bell', 'Vela':'Candle',
+    'Lanterna coberta':'Hooded Lantern', 'Lanterna foca-facho':'Bullseye Lantern',
+    'Roupas de fantasia':'Costume', 'Espelho':'Mirror', 'Livro':'Book', 'Tinta':'Ink',
+    'Caneta tinteiro':'Ink Pen', 'Lâmpada':'Lamp', 'Pergaminho (folha)':'Parchment (sheet)',
+    'Cobertor':'Blanket', 'Água benta':'Holy Water', 'Túnica':'Robe', 'Baú':'Chest',
+    'Roupas finas':'Fine Clothes', 'Estojo de mapa ou pergaminho':'Map or Scroll Case',
+    'Papel (folha)':'Paper (sheet)', 'Perfume':'Perfume'
+  };
+  const packNames = {
+    explorer:"Explorer's Pack", dungeon:"Dungeoneer's Pack", burglar:"Burglar's Pack",
+    entertainer:"Entertainer's Pack", scholar:"Scholar's Pack", priest:"Priest's Pack",
+    diplomat:"Diplomat's Pack"
+  };
+  for (const [alias, pack] of Object.entries(PACK_ALIASES533)) {
+    if (packNames[pack]) toEN550.set(alias, packNames[pack]);
+  }
+  const previousItemName = startingItemName552;
+  startingItemName552 = function (item) {
+    if (SETTINGS48.language !== 'en') return previousItemName(item);
+    if (english[item.name]) return english[item.name];
+    const entry = inventoryCatalog526(item);
+    if (entry?.en && normBook(entry.name) === normBook(item.name)) return entry.en;
+    return previousItemName(item);
+  };
+}

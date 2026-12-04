@@ -1,8 +1,20 @@
 /* 4.1 — história, origem personalizada e descansos. */
 const CUSTOM_BG_ID='background-custom';
-BOOK.entries.push({id:CUSTOM_BG_ID,kind:'Antecedentes',name:'Customizado',abilities:AB_EN.slice(0,3),skills:'',feat:'',text:'Antecedente criado pelas escolhas do jogador.',page:0});
+BOOK.entries.push({id:CUSTOM_BG_ID,kind:'Antecedentes',name:'Customizado',abilities:[],skills:'',feat:'',text:'Antecedente criado pelas escolhas do jogador.',page:0});
 const getBookBeforeCustom=getBook;
-getBook=function(id){if(id!==CUSTOM_BG_ID)return getBookBeforeCustom(id);const x=c(),b=x?.customBackground||x?.customBackgroundDraft||{};return {id,kind:'Antecedentes',name:'Customizado',abilities:(b.abilities||[0,1,2]).map(i=>AB_EN[i]),skills:(b.skills||[]).map(i=>SK_EN[i]).join(' and '),feat:b.featName||getBookBeforeCustom(b.feat)?.name||'',text:'Tool Proficiency: '+(b.tool||'Escolher ferramenta')+'\nEquipment: '+(b.kit==='gold'?'50 PO':getBookBeforeCustom(b.kit)?.name||'Escolher pacote'),page:0};};
+function customBackgroundEntry620() {
+  const character = c();
+  const b = character?.customBackground || character?.customBackgroundDraft || {};
+  return {
+    id:CUSTOM_BG_ID, kind:'Antecedentes', name:'Customizado',
+    abilities:(b.abilities || []).map(i => AB_EN[i]).filter(Boolean),
+    skills:(b.skills || []).map(i => SK_EN[i]).join(' and '),
+    feat:b.featName || getBookBeforeCustom(b.feat)?.name || '',
+    text:'Tool Proficiency: '+(b.tool || 'Escolher ferramenta')+'\nEquipment: '+
+      (b.kit === 'gold' ? '50 PO' : getBookBeforeCustom(b.kit)?.name || 'Escolher pacote'), page:0
+  };
+}
+getBook=function(id){return id===CUSTOM_BG_ID ? customBackgroundEntry620() : getBookBeforeCustom(id);};
 let customBGStep=0,customBGContext='wizard';
 function customBGDraft(){return c().customBackgroundDraft;}
 function openCustomBackground(context='wizard'){customBGContext=context;const x=c();x.customBackgroundDraft=structuredClone(x.customBackground||{abilities:[],mode:'2+1',a:null,b:null,skills:[],feat:'',magicClass:'Wizard',tool:'',kit:'gold'});customBGStep=0;renderCustomBackground();document.querySelector('#custom-bg-dialog').showModal();}
@@ -19,7 +31,7 @@ if(customBGStep===6)body=`<dl><dt>Atributos</dt><dd>${b.abilities.map(i=>ATTR[i]
 document.querySelector('#custom-bg-dialog').innerHTML=`<div class="dialog-heading"><h2>Customizado · ${titles[customBGStep]}</h2><button aria-label="Fechar" onclick="document.querySelector('#custom-bg-dialog').close()">×</button></div><p class="eyebrow">${text554('Etapa '+(customBGStep+1)+' de 7','Step '+(customBGStep+1)+' of 7')}</p>${body}<p id="custom-bg-error" role="alert"></p><div class="actions"><button ${customBGStep===0?'disabled':''} onclick="customBGStep--;renderCustomBackground()">Voltar</button><button class="primary" onclick="nextCustomBackground()">${customBGStep===6?'Aplicar antecedente':'Próximo'}</button></div>`;
 const mode=document.querySelector('#custom-bg-dialog select[data-custom-key="mode"]');if(mode){const apply=()=>document.querySelector('#custom-boost-targets').hidden=customBGDraft().mode==='1+1+1';mode.addEventListener('change',apply);apply();}enhanceSelects(document.querySelector('#custom-bg-dialog'));}
 function toggleCustomAbility(i,checked){const b=customBGDraft();if(checked&&!b.abilities.includes(i)){if(b.abilities.length>=3){renderCustomBackground();return;}b.abilities.push(i);}else if(!checked)b.abilities=b.abilities.filter(n=>n!==i);save();}
-function nextCustomBackground(){const b=customBGDraft();let error='';if(customBGStep===0){if(b.abilities.length!==3||new Set(b.abilities).size!==3)error='Escolha três atributos diferentes.';else{if(!b.abilities.includes(Number(b.a)))b.a=b.abilities[0];if(!b.abilities.includes(Number(b.b))||Number(b.b)===Number(b.a))b.b=b.abilities[1];}}
+function nextCustomBackground(){const b=customBGDraft();let error='';if(customBGStep===0){if(b.abilities.length!==3||new Set(b.abilities).size!==3)error='Escolha três atributos diferentes.';else{if(b.a==null||!b.abilities.includes(Number(b.a)))b.a=b.abilities[0];if(b.b==null||!b.abilities.includes(Number(b.b))||Number(b.b)===Number(b.a))b.b=b.abilities.find(i=>i!==Number(b.a));}}
 if(customBGStep===1&&b.mode==='2+1'&&(b.a===''||b.b===''||Number(b.a)===Number(b.b)||!b.abilities.includes(Number(b.a))||!b.abilities.includes(Number(b.b))))error='Escolha dois atributos diferentes dentre os três selecionados.';
 if(customBGStep===2&&!wentries('Talentos').some(e=>e.id===b.feat&&/Origin/i.test(e.text.slice(0,100))))error='Escolha um Talento de Origem.';
 if(customBGStep===3){const first=document.querySelector('#custom-bg-dialog select[data-custom-key="skill0"]')?.value,second=document.querySelector('#custom-bg-dialog select[data-custom-key="skill1"]')?.value;if(first===''||second===''||first===second)error='Escolha duas perícias diferentes.';else b.skills=[Number(first),Number(second)];}
