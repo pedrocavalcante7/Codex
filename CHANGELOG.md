@@ -14,3 +14,5 @@ Registro inicial de continuidade (29/11/2026). Versões abaixo extraídas da doc
 - 29/11/2026: organização da documentação para continuidade no ChatGPT normal; nenhuma mudança funcional.
 
 Histórico detalhado: LEIA-PRIMEIRO.md e RESUMO-TECNICO-5.94.md. Em futuras entradas registrar versão, commit, mudanças, QA, publicação e limitações.
+
+- 6.21 / code 240: Defense Fighting Style toggle in the Defense dialog; auto-enables when the feat is selected; +1 calculated AC while wearing light, medium, or heavy armor. Manual AC remains untouched. Focused Node QA covers per-character persistence, toggle changes, armor categories and UI markup. Full browser/device QA not available in this environment.

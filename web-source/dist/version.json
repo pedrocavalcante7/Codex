@@ -1,5 +1,5 @@
 {
-  "version": "6.20",
-  "apk_base": "6.20",
-  "note": "Use saved custom background abilities in Point Buy and English starting pack item names"
+  "version": "6.21",
+  "apk_base": "6.21",
+  "note": "Defense Fighting Style toggle; automatically selected when the feat is chosen"
 }

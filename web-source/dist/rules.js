@@ -1439,3 +1439,71 @@ function initializeCreator620() {
     return previousItemName(item);
   };
 }
+
+// 6.21 — Defense Fighting Style: per-character toggle and automatic feat selection.
+function hasDefenseStyle621(character) {
+  // Defense is the canonical Fighting Style feat (book ID 445), independent of UI language.
+  if ((character.bookChoices?.feats || []).some(id => String(id) === '445')) return true;
+  // Older sheets stored this choice directly in the initial creator.
+  if (!character.creator554 && /^(defense|defesa|defensivo)$/i.test(character.creationWizard?.extra?.fighting || '')) {
+    return (character.classes || []).some(row => row.name === 'Guerreiro' && row.level >= 1 ||
+      ['Paladino', 'Patrulheiro'].includes(row.name) && row.level >= 2);
+  }
+  return false;
+}
+
+function syncDefenseStyle621(character) {
+  const settings = character.calc;
+  const selected = hasDefenseStyle621(character);
+  // A newly selected or removed feat changes the toggle; unrelated recalculations
+  // preserve an intentional manual change, even after reloading the character.
+  if (typeof settings.defenseStyle621 !== 'boolean' || settings.defenseStyleOwned621 !== selected) {
+    settings.defenseStyle621 = selected;
+    settings.defenseStyleOwned621 = selected;
+  }
+  return settings.defenseStyle621;
+}
+
+function defenseStyleBonus621(character) {
+  const enabled = syncDefenseStyle621(character);
+  const armorGroup = ARMOR_GROUP54[character.calc.acMode];
+  // Manual AC is a final value. Shields alone and unarmored formulas do not qualify.
+  return enabled && ['light', 'medium', 'heavy'].includes(armorGroup) ? 1 : 0;
+}
+
+function initializeDefense621() {
+  const previousRecalc = recalc;
+  recalc = function (character) {
+    const result = previousRecalc.apply(this, arguments);
+    if (defenseStyleBonus621(character)) character.ac += 1;
+    return result;
+  };
+
+  const previousDefenseBody = defenseBody510;
+  defenseBody510 = function () {
+    const box = document.createElement('div');
+    box.innerHTML = previousDefenseBody.apply(this, arguments);
+    const character = c();
+    if (!character) return box.innerHTML;
+    const label = document.createElement('label');
+    label.className = 'defense-style621';
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.id = 'defense-style621';
+    if (syncDefenseStyle621(character)) toggle.setAttribute('checked', '');
+    toggle.setAttribute('onchange', "calcSet('defenseStyle621',this.checked)");
+    label.append(toggle, text554(' Estilo de Luta: Defesa (+1 CA)', ' Defense Fighting Style (+1 AC)'));
+    const note = document.createElement('small');
+    note.textContent = text554(
+      'Aplica-se à CA automática ao usar armadura leve, média ou pesada. A CA manual permanece como valor final.',
+      'Applies to calculated AC while wearing light, medium, or heavy armor. Manual AC remains the final value.'
+    );
+    label.append(note);
+    const anchor = box.querySelector('.shield-magic512') ||
+      Array.from(box.querySelectorAll('input[type="checkbox"]')).find(input =>
+        input.getAttribute('onchange')?.includes("calcSet('shield'"))?.closest('label');
+    if (anchor) anchor.after(label);
+    else box.append(label);
+    return box.innerHTML;
+  };
+}
